@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>From Survey to Story — Business Validation Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --bg:#faf8f4;--bg2:#f4f0e8;--bg3:#ede8dc;--card:#ffffff;
+  --border:rgba(80,60,20,0.1);--border2:rgba(80,60,20,0.2);
+  --navy:#1a2744;--navy-light:#253659;--navy-dim:rgba(26,39,68,0.08);
+  --teal:#0e7490;--teal-light:#0891b2;--teal-dim:rgba(14,116,144,0.1);
+  --gold:#b45309;--gold-light:#d97706;--gold-dim:rgba(180,83,9,0.1);
+  --green:#15803d;--green-light:#16a34a;--green-dim:rgba(21,128,61,0.1);
+  --red:#b91c1c;--red-light:#dc2626;--red-dim:rgba(185,28,28,0.08);
+  --text:#1c1917;--text2:#57534e;--text3:#a8a29e;
+  --font-display:'Libre Baskerville',Georgia,serif;
+  --font-mono:'DM Mono',monospace;--font-body:'DM Sans',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;line-height:1.6}
+
+/* HEADER */
+.site-header{background:var(--navy);padding:0 2rem;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200}
+.header-logo{font-family:var(--font-display);font-size:17px;color:#fff;letter-spacing:.01em}
+.header-sub{font-family:var(--font-mono);font-size:9px;color:rgba(255,255,255,0.45);letter-spacing:.12em;text-transform:uppercase;margin-top:1px}
+.header-right{font-family:var(--font-mono);font-size:10px;color:rgba(255,255,255,0.4);letter-spacing:.08em;text-transform:uppercase}
+
+/* PROGRESS */
+.progress-bar{height:3px;background:var(--bg3)}
+.progress-fill{height:100%;background:var(--teal);transition:width .5s ease}
+
+/* PART NAV */
+.part-nav{background:var(--bg2);border-bottom:1px solid var(--border);padding:.5rem 2rem;display:flex;align-items:center;gap:0;overflow-x:auto}
+.part-btn{font-family:var(--font-mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;padding:.4rem 1rem;border:none;background:transparent;color:var(--text3);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:all .2s}
+.part-btn:hover{color:var(--text2)}
+.part-btn.active{color:var(--navy);border-bottom-color:var(--teal);font-weight:500}
+.part-btn.done{color:var(--green-light)}
+.part-sep{width:1px;height:16px;background:var(--border);margin:0 4px;flex-shrink:0}
+
+/* LAYOUT */
+.main-layout{display:grid;grid-template-columns:1fr 300px;gap:0;min-height:calc(100vh - 90px)}
+.main-content{padding:2.5rem 2.5rem 8rem;border-right:1px solid var(--border)}
+.sidebar{padding:1.5rem;background:var(--bg2);position:sticky;top:90px;height:calc(100vh - 90px);overflow-y:auto}
+
+/* SCREEN */
+.screen{display:none}
+.screen.active{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* TYPOGRAPHY */
+.part-tag{font-family:var(--font-mono);font-size:9px;color:var(--teal);letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.part-tag::after{content:'';flex:1;height:1px;background:var(--border)}
+h1{font-family:var(--font-display);font-size:30px;color:var(--navy);line-height:1.2;margin-bottom:.5rem}
+h2{font-family:var(--font-display);font-size:22px;color:var(--navy);margin-bottom:.5rem}
+h3{font-family:var(--font-body);font-size:14px;font-weight:600;color:var(--navy);margin-bottom:.4rem}
+.lead{font-size:14px;color:var(--text2);line-height:1.75;max-width:580px}
+.timer-badge{display:inline-flex;align-items:center;gap:6px;background:var(--navy-dim);border:1px solid var(--border);border-radius:3px;padding:3px 10px;font-family:var(--font-mono);font-size:10px;color:var(--text2);margin-bottom:1.25rem}
+hr.div{border:none;border-top:1px solid var(--border);margin:1.75rem 0}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:1.25rem 1.5rem;margin-bottom:1rem}
+.card-label{font-family:var(--font-mono);font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+
+/* HYPOTHESIS EXAMPLES */
+.hyp-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:1.25rem 0}
+.hyp-card{border-radius:6px;padding:1rem 1.1rem}
+.hyp-card.weak{background:var(--red-dim);border:1px solid rgba(185,28,28,0.2)}
+.hyp-card.strong{background:var(--green-dim);border:1px solid rgba(21,128,61,0.2)}
+.hyp-badge{font-family:var(--font-mono);font-size:9px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.hyp-card.weak .hyp-badge{color:var(--red)}
+.hyp-card.strong .hyp-badge{color:var(--green)}
+.hyp-text{font-size:13px;color:var(--text);line-height:1.55;font-style:italic}
+.hyp-why{font-size:11px;color:var(--text2);margin-top:6px;line-height:1.5}
+
+/* HYPOTHESIS TRANSFORMER */
+.transformer-wrap{background:var(--navy-dim);border:1px solid var(--border2);border-radius:7px;padding:1.25rem 1.5rem;margin:1.25rem 0}
+.transformer-label{font-family:var(--font-mono);font-size:9px;color:var(--teal);letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px}
+.transformer-row{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.transformer-icon{font-size:18px;flex-shrink:0;margin-top:2px}
+.tf-input{width:100%;background:white;border:1px solid var(--border2);border-radius:4px;padding:.5rem .75rem;font-family:var(--font-body);font-size:13px;color:var(--text);outline:none;transition:border-color .15s;resize:vertical;min-height:56px}
+.tf-input:focus{border-color:var(--teal)}
+.tf-input::placeholder{color:var(--text3);font-style:italic}
+
+/* EXAMPLE TABS */
+.example-tabs{display:flex;gap:6px;margin-bottom:.875rem;flex-wrap:wrap}
+.ex-tab{font-family:var(--font-mono);font-size:10px;padding:4px 12px;border-radius:3px;border:1px solid var(--border2);background:white;color:var(--text2);cursor:pointer;transition:all .15s}
+.ex-tab:hover{border-color:var(--teal);color:var(--teal)}
+.ex-tab.active{background:var(--teal);border-color:var(--teal);color:white}
+
+/* CROSS-TAB INTERACTIVE */
+.xtab-controls{display:flex;gap:12px;margin-bottom:1.25rem;flex-wrap:wrap;align-items:flex-end}
+.xtab-field{display:flex;flex-direction:column;gap:5px}
+.xtab-field label{font-family:var(--font-mono);font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase}
+select.xtab-select{background:white;border:1px solid var(--border2);border-radius:4px;padding:.4rem .75rem;font-family:var(--font-body);font-size:12px;color:var(--text);outline:none;cursor:pointer;min-width:160px;transition:border-color .15s}
+select.xtab-select:focus{border-color:var(--teal)}
+
+/* CROSS-TAB TABLE */
+.xtab-table-wrap{background:white;border:1px solid var(--border);border-radius:7px;overflow:hidden;margin-bottom:1rem}
+.xtab-table{width:100%;border-collapse:collapse;font-size:12px}
+.xtab-table thead th{background:var(--navy);color:white;padding:9px 14px;text-align:left;font-weight:500;font-family:var(--font-mono);font-size:10px;letter-spacing:.08em}
+.xtab-table thead th:first-child{width:140px}
+.xtab-table tbody tr:nth-child(even){background:#faf9f7}
+.xtab-table tbody td{padding:8px 14px;border-bottom:1px solid var(--border);color:var(--text2)}
+.xtab-table tbody td:first-child{font-weight:500;color:var(--navy);font-family:var(--font-mono);font-size:11px}
+.xtab-table tfoot td{padding:8px 14px;background:var(--bg2);font-weight:600;color:var(--navy);font-family:var(--font-mono);font-size:11px;border-top:2px solid var(--border2)}
+.cell-bar{display:flex;align-items:center;gap:8px}
+.cell-fill{height:10px;border-radius:2px;background:var(--teal);opacity:.7;transition:width .4s ease;flex-shrink:0}
+.cell-pct{font-family:var(--font-mono);font-size:11px;font-weight:500;color:var(--navy)}
+.cell-highlight{background:rgba(14,116,144,0.08)}
+
+/* FILTER LAB */
+.filter-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1.25rem;align-items:flex-end}
+.filter-chip{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:10px;padding:4px 10px;border-radius:3px;border:1px solid var(--border2);background:white;color:var(--text2);cursor:pointer;transition:all .15s;user-select:none}
+.filter-chip:hover{border-color:var(--teal);color:var(--teal)}
+.filter-chip.active{background:var(--teal-dim);border-color:var(--teal);color:var(--teal)}
+.filter-chip .chip-dot{width:6px;height:6px;border-radius:50%;background:var(--border2);transition:background .15s}
+.filter-chip.active .chip-dot{background:var(--teal)}
+.filter-result{background:var(--teal-dim);border:1px solid rgba(14,116,144,0.25);border-radius:6px;padding:.875rem 1.1rem;margin-bottom:1rem;font-size:13px;color:var(--teal);line-height:1.65}
+.filter-result strong{color:var(--navy)}
+
+/* FILL-IN QUESTIONS */
+.question-wrap{margin-bottom:1.25rem}
+.question-text{font-size:13px;font-weight:500;color:var(--navy);margin-bottom:.5rem;line-height:1.5}
+.question-sub{font-size:12px;color:var(--text2);margin-bottom:.6rem;line-height:1.5}
+.answer-textarea{width:100%;background:white;border:1px solid var(--border2);border-radius:5px;padding:.6rem .875rem;font-family:var(--font-body);font-size:12px;color:var(--text);resize:vertical;min-height:68px;outline:none;transition:border-color .15s;line-height:1.6}
+.answer-textarea:focus{border-color:var(--teal)}
+.answer-textarea::placeholder{color:var(--text3);font-style:italic}
+.answer-input{width:100%;background:white;border:1px solid var(--border2);border-radius:5px;padding:.5rem .875rem;font-family:var(--font-body);font-size:13px;color:var(--text);outline:none;transition:border-color .15s}
+.answer-input:focus{border-color:var(--teal)}
+.answer-input::placeholder{color:var(--text3);font-style:italic}
+
+/* REPORT BUILDER */
+.report-section{background:white;border:1px solid var(--border);border-radius:7px;padding:1.25rem 1.5rem;margin-bottom:1rem}
+.report-section-header{display:flex;align-items:flex-start;gap:12px;margin-bottom:.875rem}
+.report-num{width:32px;height:32px;border-radius:50%;background:var(--navy);color:white;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:12px;font-weight:500;flex-shrink:0;margin-top:1px}
+.report-section-title{font-size:14px;font-weight:600;color:var(--navy)}
+.report-section-hint{font-size:11px;color:var(--text3);margin-top:2px;line-height:1.5}
+.word-count{font-family:var(--font-mono);font-size:9px;color:var(--text3);margin-top:4px;text-align:right}
+.report-preview{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:1.25rem 1.5rem;margin-top:1.5rem}
+.rp-label{font-family:var(--font-mono);font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.875rem}
+.rp-section{margin-bottom:1rem}
+.rp-section-title{font-size:11px;font-weight:600;color:var(--navy);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.rp-content{font-size:12px;color:var(--text2);line-height:1.65;font-style:italic}
+.rp-content.filled{font-style:normal;color:var(--text)}
+
+/* INFO CALLOUTS */
+.info-box{background:var(--teal-dim);border:1px solid rgba(14,116,144,0.2);border-left:3px solid var(--teal);border-radius:4px;padding:.75rem 1rem;font-size:12px;color:var(--text2);line-height:1.65;margin-bottom:1rem}
+.info-box strong{color:var(--navy);font-weight:500}
+.warn-box{background:var(--gold-dim);border:1px solid rgba(180,83,9,0.2);border-left:3px solid var(--gold);border-radius:4px;padding:.75rem 1rem;font-size:12px;color:var(--text2);line-height:1.65;margin-bottom:1rem}
+.good-box{background:var(--green-dim);border:1px solid rgba(21,128,61,0.2);border-left:3px solid var(--green);border-radius:4px;padding:.75rem 1rem;font-size:12px;color:var(--text2);line-height:1.65;margin-bottom:1rem}
+
+/* SIDEBAR */
+.sidebar-section{margin-bottom:1.5rem}
+.sidebar-title{font-family:var(--font-mono);font-size:9px;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:.75rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+.sidebar-card{background:white;border:1px solid var(--border);border-radius:5px;padding:.75rem .875rem;margin-bottom:.5rem}
+.sc-title{font-size:12px;font-weight:600;color:var(--navy);margin-bottom:3px}
+.sc-body{font-size:11px;color:var(--text2);line-height:1.55}
+.sidebar-def{background:var(--navy-dim);border-radius:5px;padding:.75rem .875rem;margin-bottom:.75rem}
+.sd-term{font-family:var(--font-mono);font-size:10px;color:var(--teal);font-weight:500;margin-bottom:3px}
+.sd-def{font-size:11px;color:var(--text2);line-height:1.55}
+.sidebar-stat{display:flex;align-items:center;gap:10px;padding:.5rem 0;border-bottom:1px solid var(--border)}
+.sidebar-stat:last-child{border-bottom:none}
+.ss-num{font-family:var(--font-display);font-size:22px;color:var(--teal)}
+.ss-label{font-size:11px;color:var(--text2);line-height:1.4}
+.checklist{list-style:none}
+.checklist li{font-size:11px;color:var(--text2);padding:3px 0;padding-left:16px;position:relative;line-height:1.5}
+.checklist li::before{content:'→';position:absolute;left:0;color:var(--teal);font-size:10px}
+
+/* DOWNLOAD BUTTON */
+.download-btn{display:inline-flex;align-items:center;gap:10px;background:var(--navy);color:white;border:none;border-radius:5px;padding:.75rem 1.5rem;font-family:var(--font-mono);font-size:11px;font-weight:500;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;transition:background .2s;margin-top:1.5rem}
+.download-btn:hover{background:var(--navy-light)}
+
+/* FOOTER NAV */
+.footer-nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--border);padding:.875rem 2.5rem;display:flex;align-items:center;justify-content:space-between;z-index:100}
+.nav-info{font-family:var(--font-mono);font-size:10px;color:var(--text3)}
+.nav-info strong{color:var(--navy)}
+.nav-btns{display:flex;gap:8px}
+.btn{font-family:var(--font-mono);font-size:11px;font-weight:500;padding:7px 20px;border-radius:4px;border:1px solid var(--border2);background:white;color:var(--text2);cursor:pointer;transition:all .15s}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:white}
+.btn.primary:hover{background:var(--navy-light);border-color:var(--navy-light)}
+
+/* INSIGHT PICKER — multiple choice */
+.mc-options{display:flex;flex-direction:column;gap:6px;margin-top:.75rem}
+.mc-opt{display:flex;gap:10px;align-items:flex-start;background:white;border:1px solid var(--border);border-radius:5px;padding:.65rem .875rem;cursor:pointer;transition:all .2s}
+.mc-opt:hover{border-color:var(--teal)}
+.mc-opt.selected-right{border-color:var(--green);background:var(--green-dim)}
+.mc-opt.selected-wrong{border-color:var(--red);background:var(--red-dim)}
+.mc-opt.reveal-right{border-color:var(--green);background:var(--green-dim)}
+.mc-letter{width:20px;height:20px;border-radius:50%;border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:9px;color:var(--text3);flex-shrink:0;transition:all .2s}
+.mc-opt.selected-right .mc-letter,.mc-opt.reveal-right .mc-letter{background:var(--green);border-color:var(--green);color:white}
+.mc-opt.selected-wrong .mc-letter{background:var(--red);border-color:var(--red);color:white}
+.mc-text{font-size:12px;color:var(--text);line-height:1.5}
+.mc-feedback{font-size:11px;color:var(--text2);margin-top:8px;padding:.5rem .75rem;border-radius:4px;display:none}
+.mc-feedback.show{display:block}
+.mc-feedback.right{background:var(--green-dim);color:var(--green)}
+.mc-feedback.wrong{background:var(--red-dim);color:var(--red)}
+
+/* TEAM ROLES */
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:1rem 0}
+.role-card{border:2px solid var(--border);border-radius:7px;padding:.875rem 1rem;cursor:pointer;transition:all .2s;position:relative}
+.role-card:hover{border-color:var(--border2)}
+.role-card.selected{border-color:var(--card-rc,var(--teal));background:var(--card-rbg,var(--teal-dim))}
+.role-card.selected .role-check{opacity:1}
+.role-check{position:absolute;top:8px;right:10px;font-size:14px;opacity:0;transition:opacity .2s}
+.role-icon{font-size:22px;margin-bottom:5px}
+.role-name{font-size:13px;font-weight:600;color:var(--navy);margin-bottom:2px}
+.role-tag{font-family:var(--font-mono);font-size:9px;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px}
+.role-desc{font-size:11px;color:var(--text2);line-height:1.5}
+.role-tasks{font-size:10px;color:var(--text3);margin-top:5px;padding-top:5px;border-top:1px solid var(--border);line-height:1.6}
+
+/* ROLE BADGES on tasks */
+.task-role{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:9px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:3px;margin-bottom:.5rem}
+.task-role.analyst{background:rgba(14,116,144,0.1);color:var(--teal);border:1px solid rgba(14,116,144,0.25)}
+.task-role.strategist{background:rgba(21,128,61,0.1);color:var(--green);border:1px solid rgba(21,128,61,0.25)}
+.task-role.skeptic{background:rgba(180,83,9,0.1);color:var(--gold);border:1px solid rgba(180,83,9,0.25)}
+.task-role.scribe{background:rgba(26,39,68,0.08);color:var(--navy);border:1px solid rgba(26,39,68,0.2)}
+.task-role.team{background:rgba(0,0,0,0.05);color:var(--text2);border:1px solid var(--border2)}
+
+/* INDEPENDENT → DISCUSS mechanics */
+.indie-wrap{background:var(--bg2);border:1px solid var(--border2);border-radius:7px;padding:1rem 1.25rem;margin:1rem 0}
+.indie-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+.indie-title{font-size:13px;font-weight:600;color:var(--navy)}
+.indie-sub{font-size:11px;color:var(--text3);font-family:var(--font-mono);margin-top:2px}
+.indie-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.indie-cols.cols-1{grid-template-columns:1fr}
+.indie-cols.cols-3{grid-template-columns:1fr 1fr 1fr}
+.indie-cols.cols-4{grid-template-columns:1fr 1fr 1fr 1fr}
+.indie-col-label{font-family:var(--font-mono);font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+.consensus-wrap{background:white;border:1px solid var(--border2);border-radius:5px;padding:.875rem 1rem;margin-top:.75rem}
+.consensus-label{font-family:var(--font-mono);font-size:9px;color:var(--green);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px;display:flex;align-items:center;gap:6px}
+.consensus-label::before{content:'↓';font-size:12px}
+
+/* DEBATE CARD */
+.debate-wrap{border:1px solid var(--border2);border-radius:7px;overflow:hidden;margin:1rem 0}
+.debate-header{background:var(--navy);color:white;padding:.6rem 1rem;font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.debate-cols{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.debate-side{padding:.875rem 1rem}
+.debate-side:first-child{border-right:1px solid var(--border)}
+.debate-side-label{font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+.debate-side.for .debate-side-label{color:var(--green)}
+.debate-side.against .debate-side-label{color:var(--red)}
+
+/* PC CATALYST PANEL */
+.pc-banner{background:var(--navy);color:white;border-radius:7px;padding:.875rem 1.1rem;margin:1.25rem 0;display:flex;gap:12px;align-items:flex-start}
+.pc-avatar{width:36px;height:36px;border-radius:50%;background:var(--teal);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;margin-top:1px}
+.pc-name{font-family:var(--font-mono);font-size:9px;color:rgba(255,255,255,0.5);letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px}
+.pc-text{font-size:13px;color:rgba(255,255,255,0.9);line-height:1.65}
+.pc-prompt{font-size:12px;color:rgba(255,255,255,0.6);margin-top:5px;line-height:1.5;font-style:italic}
+.pc-btn{display:inline-block;margin-top:.5rem;font-family:var(--font-mono);font-size:9px;padding:4px 12px;border-radius:3px;border:1px solid rgba(255,255,255,0.25);color:rgba(255,255,255,0.7);cursor:pointer;background:transparent;transition:all .2s}
+.pc-btn:hover{background:rgba(255,255,255,0.1);color:white}
+.pc-hint{display:none} /* hints removed — PC guide only */
+/* PC GATE */
+.pc-gate{background:var(--navy);border-radius:7px;padding:1.1rem 1.25rem;margin-top:1.5rem;display:flex;gap:14px;align-items:flex-start}
+.pc-gate-icon{font-size:22px;flex-shrink:0;margin-top:2px}
+.pc-gate-name{font-family:var(--font-mono);font-size:9px;color:rgba(255,255,255,0.45);letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px}
+.pc-gate-title{font-size:14px;font-weight:600;color:#fff;margin-bottom:4px}
+.pc-gate-desc{font-size:12px;color:rgba(255,255,255,0.65);line-height:1.6;margin-bottom:.875rem}
+.pc-code-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pc-code-input{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.25);border-radius:4px;color:#fff;font-family:var(--font-mono);font-size:14px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;padding:.45rem .875rem;outline:none;width:160px;transition:border-color .15s}
+.pc-code-input::placeholder{color:rgba(255,255,255,0.25);letter-spacing:.1em;font-size:12px;text-transform:none}
+.pc-code-input:focus{border-color:rgba(255,255,255,0.5)}
+.pc-code-input.wrong{border-color:#ef4444;animation:shake .3s ease}
+.pc-code-input.right{border-color:#22c55e}
+.pc-submit-btn{font-family:var(--font-mono);font-size:11px;font-weight:500;padding:8px 18px;border-radius:4px;border:1px solid rgba(255,255,255,0.3);background:transparent;color:rgba(255,255,255,0.8);cursor:pointer;letter-spacing:.06em;transition:all .15s}
+.pc-submit-btn:hover{background:rgba(255,255,255,0.1);color:#fff}
+.pc-gate-status{font-family:var(--font-mono);font-size:10px;margin-top:.5rem;display:none}
+.pc-gate-status.show{display:block}
+.pc-gate-status.ok{color:#22c55e}
+.pc-gate-status.err{color:#f87171}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* TWO-PERSON MODE */
+.mode-toggle{display:flex;gap:8px;margin:1rem 0}
+.mode-btn{font-family:var(--font-mono);font-size:10px;padding:6px 14px;border-radius:4px;border:1px solid var(--border2);background:white;color:var(--text2);cursor:pointer;transition:all .2s}
+.mode-btn:hover{border-color:var(--teal);color:var(--teal)}
+.mode-btn.active{background:var(--navy);border-color:var(--navy);color:white}
+.two-person-note{background:var(--teal-dim);border:1px solid rgba(14,116,144,0.2);border-radius:5px;padding:.75rem 1rem;font-size:12px;color:var(--text2);line-height:1.65;display:none}
+.two-person-note.show{display:block}
+
+/* REAL FINDINGS */
+.finding-card{background:white;border:1px solid var(--border);border-radius:7px;padding:1.25rem 1.5rem;margin-bottom:1rem;position:relative}
+.finding-num{position:absolute;top:-10px;left:16px;background:var(--navy);color:white;font-family:var(--font-mono);font-size:10px;font-weight:500;padding:2px 10px;border-radius:3px}
+.finding-badge{display:inline-flex;gap:6px;margin-bottom:.75rem;flex-wrap:wrap}
+.stance-btn{font-family:var(--font-mono);font-size:9px;padding:4px 10px;border-radius:3px;border:1px solid var(--border2);background:white;color:var(--text2);cursor:pointer;transition:all .2s}
+.stance-btn:hover{border-color:var(--teal)}
+.stance-btn.selected-supports{background:var(--green-dim);border-color:var(--green);color:var(--green)}
+.stance-btn.selected-challenges{background:var(--red-dim);border-color:var(--red-light);color:var(--red)}
+.stance-btn.selected-complicates{background:var(--gold-dim);border-color:var(--gold);color:var(--gold)}
+
+@media(max-width:600px){.indie-cols{grid-template-columns:1fr}.debate-cols{grid-template-columns:1fr}.role-grid{grid-template-columns:1fr}.mode-toggle{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <div class="header-logo">From Survey to Story</div>
+    <div class="header-sub">Business Validation Lab · Advanced Analysis Module</div>
+  </div>
+  <div class="header-right" id="header-team">Enter team below</div>
+</header>
+<div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+<div class="part-nav">
+  <button class="part-btn active" onclick="goScreen(0,this)" id="nav-0">Setup</button>
+  <div class="part-sep"></div>
+  <button class="part-btn" onclick="goScreen(1,this)" id="nav-1">1 · Hypothesis</button>
+  <div class="part-sep"></div>
+  <button class="part-btn" onclick="goScreen(2,this)" id="nav-2">2 · Cross-Tab</button>
+  <div class="part-sep"></div>
+  <button class="part-btn" onclick="goScreen(3,this)" id="nav-3">3 · Filter Lab</button>
+  <div class="part-sep"></div>
+  <button class="part-btn" onclick="goScreen(4,this)" id="nav-4">4 · Your Survey</button>
+  <div class="part-sep"></div>
+  <button class="part-btn" onclick="goScreen(5,this)" id="nav-5">5 · Report Builder</button>
+  <div class="part-sep"></div>
+  <button class="part-btn" onclick="goScreen(6,this)" id="nav-6">6 · Your Findings</button>
+  <div class="part-sep"></div>
+  <button class="part-btn" onclick="goScreen(7,this)" id="nav-7">Download</button>
+</div>
+
+<div class="main-layout">
+<div class="main-content">
+
+<!-- ══════════ SCREEN 0: SETUP ══════════ -->
+<div class="screen active" id="screen-0">
+  <div class="part-tag">Welcome · Business Validation Lab</div>
+  <h1>From Survey to Story</h1>
+  <p class="lead">You've designed a survey, defined your audience, and let it run over spring break. Now comes the part that actually matters: figuring out what the data says — and whether it supports or challenges the assumption you were testing.</p>
+
+  <hr class="div">
+  <h3>Step 1 — Team Information</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:1rem 0 1.25rem">
+    <div>
+      <label class="card-label" style="display:block;margin-bottom:5px">Team Name</label>
+      <input type="text" class="answer-input" id="team-name" placeholder="e.g. Team Validate" oninput="teamName=this.value;document.getElementById('header-team').textContent=teamName||'Enter team below'">
+    </div>
+    <div>
+      <label class="card-label" style="display:block;margin-bottom:5px">Your Survey Topic (one line)</label>
+      <input type="text" class="answer-input" id="survey-topic" placeholder="e.g. Campus food delivery app" oninput="surveyTopic=this.value">
+    </div>
+  </div>
+
+  <hr class="div">
+  <h3>Step 2 — Team Size &amp; Roles</h3>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:.875rem;line-height:1.6">Select how many people are working together. The roles and tasks will adjust accordingly. <strong>You don't need all four roles filled</strong> — with two people, roles get combined.</p>
+
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="mode-2" onclick="setMode(2,this)">2 People</button>
+    <button class="mode-btn" id="mode-3" onclick="setMode(3,this)">3 People</button>
+    <button class="mode-btn" id="mode-4" onclick="setMode(4,this)">4 People</button>
+    <button class="mode-btn" id="mode-solo" onclick="setMode(1,this)">Solo</button>
+  </div>
+
+  <div class="two-person-note show" id="mode-note">
+    <strong>2-person mode:</strong> Person A takes <strong>Analyst + Skeptic</strong> (you drive the data tools and challenge findings). Person B takes <strong>Strategist + Scribe</strong> (you connect data to the hypothesis and write the consensus answers). On independent-write tasks, each of you still writes separately before comparing. On debate tasks, Person A argues the skeptical side; Person B argues the strategic side.
+  </div>
+
+  <div class="role-grid" id="role-grid">
+    <div class="role-card" style="--card-rc:var(--teal);--card-rbg:var(--teal-dim)" onclick="toggleRole(0,this)">
+      <div class="role-check">✓</div>
+      <div class="role-icon">📊</div>
+      <div class="role-name">The Analyst</div>
+      <div class="role-tag">Data Driver</div>
+      <div class="role-desc">You operate the cross-tab explorer and filter lab. You report what the numbers say — then the team decides what they mean.</div>
+      <div class="role-tasks">Leads: Cross-tab exploration · Filter lab · Finding #3 in the report</div>
+    </div>
+    <div class="role-card" style="--card-rc:var(--green);--card-rbg:var(--green-dim)" onclick="toggleRole(1,this)">
+      <div class="role-check">✓</div>
+      <div class="role-icon">🎯</div>
+      <div class="role-name">The Strategist</div>
+      <div class="role-tag">Big Picture</div>
+      <div class="role-desc">You connect data back to the hypothesis. When the Analyst finds something, you answer: "so what does that mean for what we're building?"</div>
+      <div class="role-tasks">Leads: Hypothesis refinement · Part 4 mapping · Recommendations section</div>
+    </div>
+    <div class="role-card" style="--card-rc:var(--gold);--card-rbg:var(--gold-dim)" onclick="toggleRole(2,this)">
+      <div class="role-check">✓</div>
+      <div class="role-icon">🔍</div>
+      <div class="role-name">The Skeptic</div>
+      <div class="role-tag">Devil's Advocate</div>
+      <div class="role-desc">Your job is to poke holes. When the team gets excited about a finding, you ask: "is our sample big enough? Could this be coincidence?"</div>
+      <div class="role-tasks">Leads: Methodology section · Assumption stress-testing · Contradicting data scenarios</div>
+    </div>
+    <div class="role-card" style="--card-rc:var(--navy);--card-rbg:var(--navy-dim)" onclick="toggleRole(3,this)">
+      <div class="role-check">✓</div>
+      <div class="role-icon">✍️</div>
+      <div class="role-name">The Scribe</div>
+      <div class="role-tag">Synthesizer</div>
+      <div class="role-desc">You turn discussion into clear written answers — not transcription, synthesis. If two people disagree, you capture both views and the team resolves it.</div>
+      <div class="role-tasks">Leads: Executive summary · Key findings write-up · Final consensus answers</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-label">Roles Selected</div>
+    <div id="roles-selected" style="font-size:13px;color:var(--text3);font-style:italic">No roles selected yet. Each person clicks their role above.</div>
+  </div>
+
+  <hr class="div">
+  <h3>Step 3 — Is your PC present today?</h3>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:.875rem;line-height:1.6">Your Peer Catalyst (PC) can engage with this activity in a specific way. They can't take attendance or grade — but throughout the lab you'll see <strong>PC Checkpoints</strong>: moments where the PC can ask your team a challenge question, give a hint if you're stuck, or push back on an answer that's too safe. The PC decides when to engage — and you'll see a button to reveal their prompt.</p>
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:.75rem">
+    <label style="font-size:13px;color:var(--text2);font-weight:500">PC joining today?</label>
+    <button class="mode-btn active" id="pc-yes" onclick="setPC(true,this)">Yes</button>
+    <button class="mode-btn" id="pc-no" onclick="setPC(false,this)">No / Not sure</button>
+  </div>
+  <div class="pc-banner" id="pc-intro-banner">
+    <div class="pc-avatar">⚡</div>
+    <div>
+      <div class="pc-name">Peer Catalyst</div>
+      <div class="pc-text">Throughout this lab you'll see PC Checkpoint cards. Your PC can choose to read the challenge question aloud to the team, give a hint if you're stuck, or just observe. They're not grading anything — they're here to make the conversation better.</div>
+      <div class="pc-prompt">PC: At each checkpoint you'll see a challenge question and a hint you can reveal. Use your judgment on when to intervene.</div>
+    </div>
+  </div>
+
+  <hr class="div">
+  <h3>Step 4 — How This Works</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:1.25rem">
+    <div class="sidebar-card"><div class="sc-title" style="color:var(--teal)">📊 Parts 1–3 · 40 min</div><div class="sc-body">Practice on NomNow's fictional dataset. Analyst drives the tools. Skeptic challenges. PC checkpoint at the end of each part.</div></div>
+    <div class="sidebar-card"><div class="sc-title" style="color:var(--gold)">🎯 Parts 4–5 · 25 min</div><div class="sc-body">Apply everything to your own survey. Independent writes, then consensus. PC checkpoint before the report.</div></div>
+    <div class="sidebar-card"><div class="sc-title" style="color:var(--navy)">📋 Part 6 · 10 min + Export</div><div class="sc-body">Submit your 3 real findings from your actual data — what you found, what it means, whether it supports your hypothesis.</div></div>
+  </div>
+  <div class="warn-box">If your survey goal was "I want to understand what people think about X" — that's okay as a starting point. This lab helps you go from <em>opinions collected</em> → <em>assumption tested</em>.</div>
+  <div class="info-box" id="setup-hint">Fill in team info, select roles, and click <strong>Next Part →</strong> to begin.</div>
+</div>
+
+<!-- ══════════ SCREEN 1: HYPOTHESIS ══════════ -->
+<div class="screen" id="screen-1">
+  <div class="part-tag">Part 1 · 10 minutes</div>
+  <h2>The Hypothesis Sharpener</h2>
+  <div class="timer-badge">⏱ 10 minutes · Work individually, then compare with your team</div>
+  <p class="lead">Most first-round surveys collect opinions. That's not nothing — but it's not validation. Validation means you had a specific assumption going in, and your data either supports it, challenges it, or forces you to refine it.</p>
+  <p class="lead" style="margin-top:.75rem">The difference is in how the goal is framed before you collect a single response.</p>
+
+  <hr class="div">
+  <h3>Weak goal vs. strong hypothesis — what's the difference?</h3>
+
+  <div class="example-tabs" style="margin-top:.875rem">
+    <button class="ex-tab active" onclick="showHypEx(0,this)">Food Delivery App</button>
+    <button class="ex-tab" onclick="showHypEx(1,this)">Campus Fitness</button>
+    <button class="ex-tab" onclick="showHypEx(2,this)">Study Tool</button>
+    <button class="ex-tab" onclick="showHypEx(3,this)">Sustainable Fashion</button>
+  </div>
+
+  <div id="hyp-examples">
+    <div class="hyp-compare" id="hyp-ex-0">
+      <div class="hyp-card weak"><div class="hyp-badge">❌ Weak goal</div><div class="hyp-text">"I want to understand whether students like food delivery apps."</div><div class="hyp-why">This collects sentiment but tests nothing. Whether students "like" apps doesn't validate a business. You'll get interesting answers and learn nothing actionable.</div></div>
+      <div class="hyp-card strong"><div class="hyp-badge">✓ Strong hypothesis</div><div class="hyp-text">"We believe that students who order food more than twice per week will pay a $2–3 delivery premium for guaranteed 20-minute delivery."</div><div class="hyp-why">This is testable. The assumption is specific: frequency segment, price point, time guarantee. The data will either support or contradict each piece.</div></div>
+    </div>
+    <div class="hyp-compare" id="hyp-ex-1" style="display:none">
+      <div class="hyp-card weak"><div class="hyp-badge">❌ Weak goal</div><div class="hyp-text">"I want to know if students use the campus gym and what they think about it."</div><div class="hyp-why">Descriptive, not validating. You'll confirm that some students use the gym and have opinions. This doesn't test any business assumption.</div></div>
+      <div class="hyp-card strong"><div class="hyp-badge">✓ Strong hypothesis</div><div class="hyp-text">"We believe students who currently don't use the campus gym cite scheduling inflexibility as their primary barrier — and would pay $15/month for 24-hour access."</div><div class="hyp-why">This tests a specific problem (scheduling) and a specific solution (24-hour access at a price point). The data will validate or invalidate both parts.</div></div>
+    </div>
+    <div class="hyp-compare" id="hyp-ex-2" style="display:none">
+      <div class="hyp-card weak"><div class="hyp-badge">❌ Weak goal</div><div class="hyp-text">"I want to learn about how students study and whether they'd use a new study app."</div><div class="hyp-why">"Whether they'd use" without specifics is almost always yes — people say yes to hypothetical tools. This doesn't tell you anything about actual willingness to pay or switch behavior.</div></div>
+      <div class="hyp-card strong"><div class="hyp-badge">✓ Strong hypothesis</div><div class="hyp-text">"We believe junior and senior students in STEM programs spend 3+ hours per week on flashcard-style review and would switch from Anki to a tool with AI-generated cards if it costs under $8/month."</div><div class="hyp-why">Specific segment, specific behavior, specific switch condition, specific price threshold. All of these are verifiable through survey questions.</div></div>
+    </div>
+    <div class="hyp-compare" id="hyp-ex-3" style="display:none">
+      <div class="hyp-card weak"><div class="hyp-badge">❌ Weak goal</div><div class="hyp-text">"I want to know if people care about sustainable fashion and how much they spend on clothes."</div><div class="hyp-why">"Do you care about sustainability" consistently gets yes answers. Stated values and actual purchasing behavior are almost always different. This surveys the former and learns nothing about the latter.</div></div>
+      <div class="hyp-card strong"><div class="hyp-badge">✓ Strong hypothesis</div><div class="hyp-text">"We believe that shoppers who have purchased from fast fashion brands in the past 90 days will pay up to 20% more for a verified sustainable alternative — but only if the quality is demonstrably equal."</div><div class="hyp-why">This targets actual recent behavior (not stated values), a specific price premium, and a quality condition. It tests a real purchase assumption, not an attitude.</div></div>
+    </div>
+  </div>
+
+  <hr class="div">
+
+  <h3>The anatomy of a strong hypothesis</h3>
+  <div class="card" style="margin-top:.875rem">
+    <div class="card-label">Template</div>
+    <p style="font-size:14px;line-height:1.8;color:var(--text);font-style:italic">"We believe that <span style="background:var(--teal-dim);padding:0 4px;border-radius:2px;color:var(--teal)"><strong>[specific segment]</strong></span> who <span style="background:var(--gold-dim);padding:0 4px;border-radius:2px;color:var(--gold)"><strong>[specific behavior]</strong></span> will <span style="background:var(--green-dim);padding:0 4px;border-radius:2px;color:var(--green)"><strong>[take specific action / pay specific amount / switch from X]</strong></span> because <span style="background:var(--navy-dim);padding:0 4px;border-radius:2px;color:var(--navy)"><strong>[specific reason / problem they have]</strong></span>."</p>
+    <p style="font-size:11px;color:var(--text3);margin-top:.75rem">Every colored piece is something your survey should be able to confirm or contradict. If your survey can't test one of these, you're missing a question.</p>
+  </div>
+
+  <hr class="div">
+
+  <div class="transformer-wrap">
+    <div class="transformer-label">Hypothesis Sharpener — Team Activity</div>
+
+    <div style="margin-bottom:1rem" id="indie-section-p1"><!-- populated by rebuildIndieSections() --></div>
+
+    <div class="transformer-row">
+      <div class="transformer-icon">❌</div>
+      <div style="flex:1">
+        <div class="task-role strategist">Strategist leads</div>
+        <label class="card-label" style="display:block;margin-bottom:5px">Your original survey goal (as submitted before break)</label>
+        <textarea class="tf-input" id="hyp-original" placeholder="Type or paste your original survey goal here..." oninput="data.hypOriginal=this.value" rows="3"></textarea>
+      </div>
+    </div>
+    <div class="transformer-row">
+      <div class="transformer-icon">✓</div>
+      <div style="flex:1">
+        <div class="task-role strategist">Strategist drafts · Skeptic challenges · Scribe finalizes</div>
+        <label class="card-label" style="display:block;margin-bottom:5px">Rewrite as a testable hypothesis using the template above</label>
+        <textarea class="tf-input" id="hyp-rewritten" placeholder="We believe that [specific segment] who [specific behavior] will [take specific action] because [specific reason]..." oninput="data.hypRewritten=this.value" rows="3"></textarea>
+      </div>
+    </div>
+
+    <div class="debate-wrap" style="margin-top:1rem">
+      <div class="debate-header">⚔️ Skeptic Challenge — Is this hypothesis actually testable?</div>
+      <div class="debate-cols">
+        <div class="debate-side for">
+          <div class="debate-side-label">Strategist argues: Yes, because…</div>
+          <textarea class="answer-textarea" id="hyp-defend" placeholder="This hypothesis is testable because each part can be confirmed or contradicted by specific survey questions..." oninput="data.hypDefend=this.value" style="min-height:68px"></textarea>
+        </div>
+        <div class="debate-side against">
+          <div class="debate-side-label">Skeptic challenges: Not quite, because…</div>
+          <textarea class="answer-textarea" id="hyp-challenge" placeholder="The problem with this hypothesis is that [specific piece] is too vague / can't be tested with a survey / assumes too much..." oninput="data.hypChallenge=this.value" style="min-height:68px"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="question-wrap" style="margin-bottom:0;margin-top:.75rem">
+      <div class="task-role team">Team consensus</div>
+      <div class="question-text">After the debate: what is the single most important assumption in your hypothesis — the one that, if proven wrong, changes everything?</div>
+      <textarea class="answer-textarea" id="hyp-assumption" placeholder="e.g. The assumption that matters most is that students actually prioritize speed enough to pay more. If they don't, the premium pricing model collapses." oninput="data.hypAssumption=this.value"></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 2: CROSS-TAB ══════════ -->
+<div class="screen" id="screen-2">
+  <div class="part-tag">Part 2 · 20 minutes</div>
+  <h2>Cross-Tabulation Workshop</h2>
+  <div class="timer-badge">⏱ 20 minutes · This is the core skill of today's session</div>
+
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-label">What cross-tabulation actually does</div>
+    <p style="font-size:13px;color:var(--text2);line-height:1.75">A basic survey result might tell you <em>"36% of respondents would pay a premium."</em> That's interesting but not very useful — it doesn't tell you <em>which</em> 36%, or whether that number is higher or lower for the people you're actually trying to reach. Cross-tabulation breaks that aggregate number down by a second variable (like order frequency, year in school, or major type) to reveal <strong>who</strong> is driving the trend. The aggregate hides the story. The cross-tab finds it.</p>
+  </div>
+
+  <p class="lead" style="margin-bottom:1rem">NomNow surveyed 240 college students to test: <em>students who order frequently will pay a premium for guaranteed 20-minute delivery.</em> Use the dropdowns to build cross-tabs. The table updates live. Highlighted cells are the highest value in each column.</p>
+
+  <div class="xtab-controls">
+    <div class="xtab-field">
+      <label>Row Variable (break down by)</label>
+      <select class="xtab-select" id="row-var" onchange="buildCrossTab()">
+        <option value="freq">Order Frequency</option>
+        <option value="year">Year in School</option>
+        <option value="gender">Gender</option>
+        <option value="major">Major Type</option>
+      </select>
+    </div>
+    <div class="xtab-field">
+      <label>Column Variable (compare)</label>
+      <select class="xtab-select" id="col-var" onchange="buildCrossTab()">
+        <option value="willpay">Willing to Pay Premium?</option>
+        <option value="speed">Values Speed?</option>
+        <option value="platform">Current Platform Used</option>
+        <option value="spend">Weekly Food Spend</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="xtab-table-wrap">
+    <table class="xtab-table" id="xtab-table">
+      <thead><tr id="xtab-head"></tr></thead>
+      <tbody id="xtab-body"></tbody>
+      <tfoot><tr id="xtab-foot"></tr></tfoot>
+    </table>
+  </div>
+
+  <div class="info-box" id="xtab-insight-box" style="margin-bottom:1.25rem"></div>
+
+  <hr class="div">
+
+  <h3 style="margin-bottom:.875rem">Guided analysis — work through these in order</h3>
+  <div class="info-box" style="margin-bottom:1rem"><strong>How to use this:</strong> Analyst drives the dropdowns. Strategist narrates what the business implication is. Skeptic flags anything that looks suspicious or too good to be true. Scribe captures the answers below. Switch combos as directed by each question.</div>
+
+  <div class="question-wrap">
+    <div class="task-role analyst">Analyst drives · Everyone answers</div>
+    <div class="question-text">1. Set Row = Order Frequency · Column = Willing to Pay Premium. What's the gap between daily orderers and rare orderers? Is the pattern what NomNow's hypothesis predicted?</div>
+    <div class="question-sub">Analyst: read the "Yes" column numbers out loud from top to bottom. Team: what does that gradient tell you about the relationship between these two variables?</div>
+    <textarea class="answer-textarea" id="xt-q1" placeholder="e.g. Daily orderers: 72% yes. Rare orderers: 8% yes. That's a 64-point gap. The data strongly supports the frequency hypothesis — but it also means NomNow's product is really only relevant to the top two rows. The full-sample 36% is almost meaningless." oninput="data.xtQ1=this.value"></textarea>
+  </div>
+
+  <div class="question-wrap">
+    <div class="task-role skeptic">Skeptic challenges</div>
+    <div class="question-text">2. Keep the same combo. Now look at the n column — how many people are in each frequency group? Does the sample size for daily orderers concern you? Why or why not?</div>
+    <div class="question-sub">The Skeptic's job: a pattern is only as strong as the sample behind it. 72% sounds great — but 72% of how many people?</div>
+    <textarea class="answer-textarea" id="xt-q1b" placeholder="e.g. n=28 for daily orderers. That's only 12% of the total sample. 72% of 28 people = about 20 people willing to pay. That's a real signal, but it's not a market size. NomNow needs to verify whether there are enough daily orderers on campus to build a business around." oninput="data.xtQ1b=this.value"></textarea>
+  </div>
+
+  <div class="question-wrap">
+    <div class="task-role strategist">Strategist interprets</div>
+    <div class="question-text">3. Switch to Row = Year in School · Column = Willing to Pay Premium. The numbers look different from the frequency breakdown. What does this tell you about NomNow's target customer — and does it change who they should build for?</div>
+    <div class="question-sub">Strategist: don't just describe the numbers. Answer: if NomNow can only afford to market to one class year first, which one — and why does the data support that?</div>
+    <textarea class="answer-textarea" id="xt-q2" placeholder="e.g. Sophomores (58%) and Juniors (62%) are clearly the target. First-years may not have established ordering habits yet. Seniors are winding down campus life. The data suggests NomNow's marketing should ignore first-years and seniors and go deep on 2nd–3rd year students." oninput="data.xtQ2=this.value"></textarea>
+  </div>
+
+  <div class="question-wrap">
+    <div class="task-role team">Everyone — this one requires discussion before writing</div>
+    <div class="question-text">4. Try Row = Order Frequency · Column = Weekly Food Spend. What does this tell you about whether the high-frequency orderers actually have the budget to pay a premium — or whether price might still be a barrier even for your most likely buyers?</div>
+    <div class="question-sub">This is a two-variable reality check: frequency predicts willingness, but spend predicts ability. Look at the $75+ column for daily orderers vs. rare orderers.</div>
+    <textarea class="answer-textarea" id="xt-q2b" placeholder="e.g. Daily orderers cluster heavily in the $50–75+ spend range — suggesting they're not just ordering frequently because they have no other choice, they're genuinely spending on food. This matters because willingness to pay a premium is meaningless if the money isn't there. The spend data supports the pricing assumption." oninput="data.xtQ2b=this.value"></textarea>
+  </div>
+
+  <div class="question-wrap">
+    <div class="task-role team">Everyone — Analyst leads, Skeptic must challenge at least once</div>
+    <div class="question-text">5. Try Row = Major Type · Column = Willing to Pay Premium. Does major type predict premium willingness? Should NomNow care about this variable — or is it a distraction from the more important segmentation variables?</div>
+    <div class="question-sub">Some cross-tabs reveal signal. Some reveal noise. Part of the skill is knowing the difference. What makes a variable worth using for segmentation vs. not?</div>
+    <textarea class="answer-textarea" id="xt-q2c" placeholder="e.g. Business majors (48%) vs. Humanities (24%) is a meaningful gap — but it's probably a proxy for something else, like income expectations or lifestyle. Major type might not be actionable for NomNow's targeting since they can't easily identify 'business majors' in a food delivery app. Frequency and year are more behaviorally accessible." oninput="data.xtQ2c=this.value"></textarea>
+  </div>
+
+  <div class="indie-wrap" id="indie-section-p2"><!-- populated by rebuildIndieSections() --></div>
+
+  <hr class="div">
+  <h3>What makes a good cross-tab finding?</h3>
+  <div class="card" style="margin:.875rem 0 1rem">
+    <div class="card-label">The anatomy of a finding vs. an observation</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:12px;line-height:1.65">
+      <div>
+        <div style="font-family:var(--font-mono);font-size:9px;color:var(--red);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px">❌ Observation (not a finding)</div>
+        <div style="color:var(--text2)">"Students who order more often seem more willing to pay a premium."</div>
+        <div style="color:var(--text3);font-size:11px;margin-top:5px">No numbers. No comparison. Doesn't connect to the hypothesis. Could be said without looking at any data.</div>
+      </div>
+      <div>
+        <div style="font-family:var(--font-mono);font-size:9px;color:var(--green);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px">✓ Finding</div>
+        <div style="color:var(--text2)">"Daily orderers show 72% premium willingness vs. 8% for rare orderers — a 64-point gap that directly validates NomNow's core frequency assumption, though the daily-orderer segment is only n=28 of the total 240 respondents."</div>
+        <div style="color:var(--text3);font-size:11px;margin-top:5px">Specific numbers. A comparison. Connects to the hypothesis. Acknowledges a limitation.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="question-wrap">
+    <div class="task-role scribe">Scribe drafts — team reviews before submitting</div>
+    <div class="question-text">Write one sentence that captures the single most important cross-tab finding from NomNow's dataset — in the format of a finding, not an observation.</div>
+    <div class="question-sub">Use the structure: "[Specific segment] shows [specific %] vs. [other segment] at [specific %] — which [supports / challenges / complicates] NomNow's hypothesis because [reason], though [limitation]."</div>
+    <textarea class="answer-textarea" id="xt-synthesis" placeholder="e.g. Students who order 3+ times per week show 64–72% premium willingness vs. 8% for rare orderers — directly supporting NomNow's frequency hypothesis, though the high-frequency segment represents only 28% of the sample, making market size the next question to answer." oninput="data.xtSynthesis=this.value"></textarea>
+  </div>
+
+  <!-- Knowledge check -->
+  <hr class="div">
+  <h3>Quick check — what is cross-tabulation actually doing?</h3>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:.75rem">Select the best answer:</p>
+  <div class="mc-options" id="mc-xtab">
+    <div class="mc-opt" onclick="answerMC('xtab',0,false,this)"><div class="mc-letter">A</div><div class="mc-text">It calculates the average of a numeric variable across your entire sample</div></div>
+    <div class="mc-opt" onclick="answerMC('xtab',1,true,this)"><div class="mc-letter">B</div><div class="mc-text">It shows how the distribution of one variable changes across categories of another — revealing relationships between factors</div></div>
+    <div class="mc-opt" onclick="answerMC('xtab',2,false,this)"><div class="mc-letter">C</div><div class="mc-text">It removes outliers from your dataset before you calculate summary statistics</div></div>
+    <div class="mc-opt" onclick="answerMC('xtab',3,false,this)"><div class="mc-letter">D</div><div class="mc-text">It automatically identifies which findings are statistically significant</div></div>
+  </div>
+  <!-- PC GATE -->
+  <div class="pc-gate" style="margin-top:1.5rem">
+    <div class="pc-gate-icon">⚡</div>
+    <div style="flex:1">
+      <div class="pc-gate-name">PC Checkpoint · Part 2 — Cross-Tab</div>
+      <div class="pc-gate-title">Flag your PC before moving on</div>
+      <div class="pc-gate-desc">Raise your hand or flag down your Peer Catalyst. They'll ask your team a question about what you just worked through. Once they're satisfied with your answer, they'll give you the unlock code for this checkpoint.</div>
+      <div class="pc-code-row">
+        <input type="text" class="pc-code-input" id="gate-2-input" placeholder="Enter code" maxlength="12" oninput="this.value=this.value.toUpperCase()">
+        <button class="pc-submit-btn" onclick="checkGate(2)">Unlock →</button>
+      </div>
+      <div class="pc-gate-status" id="gate-2-status"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 3: FILTER LAB ══════════ -->
+<div class="screen" id="screen-3">
+  <div class="part-tag">Part 3 · 15 minutes</div>
+  <h2>Filter Lab — Find the Segment</h2>
+  <div class="timer-badge">⏱ 15 minutes · Work as a team</div>
+  <p class="lead">Cross-tabs show you patterns. Filters let you zoom in. NomNow's full dataset has 240 responses — but their actual target customer is much more specific. The job now is to apply filters until you find the segment that either validates or challenges their core assumption.</p>
+
+  <hr class="div">
+  <h3>Filter the NomNow dataset</h3>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:.875rem">Toggle filters on and off to refine the dataset. Watch the numbers update and read the insight that appears below.</p>
+
+  <div class="filter-row">
+    <div class="filter-chip" id="f-freq" onclick="toggleFilter('freq',this)"><span class="chip-dot"></span>Orders 3x+/week</div>
+    <div class="filter-chip" id="f-yr" onclick="toggleFilter('yr',this)"><span class="chip-dot"></span>Sophomore or Junior</div>
+    <div class="filter-chip" id="f-spend" onclick="toggleFilter('spend',this)"><span class="chip-dot"></span>Spends $50+/week on food</div>
+    <div class="filter-chip" id="f-speed" onclick="toggleFilter('speed',this)"><span class="chip-dot"></span>Values speed over price</div>
+    <div class="filter-chip" id="f-dorm" onclick="toggleFilter('dorm',this)"><span class="chip-dot"></span>Lives on campus</div>
+  </div>
+
+  <div class="filter-result" id="filter-result">
+    <strong>Full dataset · n=240</strong> — No filters applied. This is your complete sample. Add filters to zoom in on specific segments.
+  </div>
+
+  <div class="xtab-table-wrap" style="margin-bottom:1.25rem">
+    <table class="xtab-table">
+      <thead><tr><th>Metric</th><th>Value</th><th>Context</th></tr></thead>
+      <tbody id="filter-tbody">
+        <tr><td>Sample Size</td><td id="f-n" class="cell-pct">240</td><td style="font-size:11px;color:var(--text3)">respondents in this segment</td></tr>
+        <tr><td>Willing to Pay Premium</td><td><div class="cell-bar"><div class="cell-fill" id="f-bar-pay" style="width:36%"></div><span class="cell-pct" id="f-pay">36%</span></div></td><td style="font-size:11px;color:var(--text3)">Full sample baseline</td></tr>
+        <tr><td>Avg. Weekly Food Spend</td><td id="f-spend-val" class="cell-pct">$42</td><td style="font-size:11px;color:var(--text3)">Average for this segment</td></tr>
+        <tr><td>Most Used Platform</td><td id="f-platform" class="cell-pct">DoorDash (48%)</td><td style="font-size:11px;color:var(--text3)">Current behavior</td></tr>
+        <tr><td>Price Point Accepted</td><td id="f-price" class="cell-pct">$1–2 fee</td><td style="font-size:11px;color:var(--text3)">Median acceptable fee</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <hr class="div">
+  <h3>Interpret the segments — role-divided</h3>
+
+  <div class="question-wrap">
+    <div class="task-role analyst">Analyst applies filter · Team interprets</div>
+    <div class="question-text">1. Apply only "Orders 3x+/week." What changes? Does frequency alone validate NomNow's hypothesis?</div>
+    <textarea class="answer-textarea" id="fl-q1" placeholder="e.g. Premium willingness jumps to 64% — nearly double the full-sample rate. But the sample drops to n=68. Frequency alone is a strong predictor, but we need to ask: is 68 people large enough to build a business model on?" oninput="data.flQ1=this.value"></textarea>
+  </div>
+
+  <div class="debate-wrap">
+    <div class="debate-header">⚔️ Analyst vs. Skeptic — Is the power user segment big enough to matter?</div>
+    <div class="debate-cols">
+      <div class="debate-side for">
+        <div class="debate-side-label">Analyst argues: Apply all 5 filters. This segment IS valuable because…</div>
+        <textarea class="answer-textarea" id="fl-debate-for" placeholder="Even at n=22, this segment has 86% premium willingness and the highest spend. Early adopters don't need to be a majority — they just need to be real..." oninput="data.flDebateFor=this.value" style="min-height:80px"></textarea>
+      </div>
+      <div class="debate-side against">
+        <div class="debate-side-label">Skeptic argues: n=22 is NOT enough because…</div>
+        <textarea class="answer-textarea" id="fl-debate-against" placeholder="22 people in a sample of 240 is less than 10% of your respondents. You can't build a financial model on that. What if all 22 are in the same dorm and don't represent the broader campus?" oninput="data.flDebateAgainst=this.value" style="min-height:80px"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="question-wrap">
+    <div class="task-role team">Team consensus · Scribe writes</div>
+    <div class="question-text">2. After that debate: what's the <em>minimum</em> filter set that gives NomNow a segment with 40%+ premium willingness AND a sample above 50 people? What does that segment tell them?</div>
+    <textarea class="answer-textarea" id="fl-q2" placeholder="e.g. Frequency + Sophomore/Junior gives n=51 with ~71% willingness. That's the actionable beachhead — frequent mid-program buyers. Large enough to be meaningful, specific enough to target." oninput="data.flQ2=this.value"></textarea>
+  </div>
+
+  <div class="question-wrap">
+    <div class="task-role skeptic">Skeptic leads this one</div>
+    <div class="question-text">3. What's the most important limitation of this filter approach? What could be wrong with how NomNow is defining their target customer?</div>
+    <div class="question-sub">Skeptic: don't hold back. What would a real investor push back on?</div>
+    <textarea class="answer-textarea" id="fl-q3" placeholder="e.g. The filters are all self-reported behavior — people say they order 3x/week but do they actually? Also, 'lives on campus' changes every year as students move off. The segment might look cleaner in the data than it is in reality." oninput="data.flQ3=this.value"></textarea>
+  </div>
+
+  <!-- PC GATE 3 -->
+  <div class="pc-gate" style="margin-top:1.5rem">
+    <div class="pc-gate-icon">⚡</div>
+    <div style="flex:1">
+      <div class="pc-gate-name">PC Checkpoint · Part 3 — Filter Lab</div>
+      <div class="pc-gate-title">Flag your PC before moving on</div>
+      <div class="pc-gate-desc">Raise your hand or flag down your Peer Catalyst. They'll ask your team a question about what you found. Once they're satisfied with your answer, they'll give you the unlock code to continue.</div>
+      <div class="pc-code-row">
+        <input type="text" class="pc-code-input" id="gate-3-input" placeholder="Enter code" maxlength="12" oninput="this.value=this.value.toUpperCase()">
+        <button class="pc-submit-btn" onclick="checkGate(3)">Unlock →</button>
+      </div>
+      <div class="pc-gate-status" id="gate-3-status"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 4: YOUR SURVEY ══════════ -->
+<div class="screen" id="screen-4">
+  <div class="part-tag">Part 4 · 15 minutes</div>
+  <h2>Apply It To Your Survey</h2>
+  <div class="timer-badge">⏱ 15 minutes · Your individual survey, analyzed with your team</div>
+
+  <div class="warn-box" style="margin-bottom:1.25rem">
+    <strong>Switching gears — from NomNow to your own data.</strong> Parts 1–3 used NomNow's fictional dataset to practice the mechanics. Now each of you is working from your own individually-completed survey. The team's job is to apply their analytical roles to help one person sharpen their analysis at a time — asking hard questions, challenging vague answers, and making sure what you write actually connects to your data.
+  </div>
+
+  <p class="lead">Pull up your own survey results now. You'll need them open alongside this lab for everything that follows.</p>
+
+  <hr class="div">
+
+  <div class="question-wrap">
+    <div class="question-text">Your refined hypothesis (from Part 1 — copy or improve it here)</div>
+    <textarea class="answer-textarea" id="your-hyp" placeholder="We believe that [specific segment] who [specific behavior] will [take specific action] because [specific reason]..." oninput="data.yourHyp=this.value"></textarea>
+  </div>
+
+  <div class="question-wrap">
+    <div class="question-text">Which two variables in your survey could you cross-tab against each other? What relationship are you testing for?</div>
+    <div class="question-sub">Example: NomNow cross-tabbed Order Frequency vs. Willingness to Pay — because the hypothesis predicted that frequent buyers would be more willing. What's the equivalent in your survey?</div>
+    <textarea class="answer-textarea" id="your-xtab" placeholder="e.g. I would cross-tab [Variable 1] against [Variable 2] because my hypothesis predicts that [how one should vary by the other]. If I see [expected pattern], that supports my assumption. If I see [different pattern], I'd need to rethink." oninput="data.yourXtab=this.value"></textarea>
+  </div>
+
+  <div class="question-wrap">
+    <div class="question-text">What filter would reveal your actual target respondent? Describe the criteria and why they match the person you were designing this survey for.</div>
+    <textarea class="answer-textarea" id="your-filter" placeholder="e.g. I would filter for respondents who [criteria A] AND [criteria B] because that combination describes my actual target — someone who has the problem I'm solving and is actively looking for a solution." oninput="data.yourFilter=this.value"></textarea>
+  </div>
+
+  <hr class="div">
+
+  <h3>Stress-testing your assumption — independent writes, then compare</h3>
+  <div class="info-box">Your survey is your own — but the team's analytical perspective is exactly what makes this useful. Write your answers independently first, then use your roles to challenge each other. The Skeptic should push back on anything that sounds like wishful thinking.</div>
+
+  <div class="indie-wrap" id="indie-section-p4">
+    <!-- populated by rebuildIndieSections() -->
+  </div>
+
+  <div class="debate-wrap">
+    <div class="debate-header">⚔️ What would force a pivot? Write independently first, then debate.</div>
+    <div class="debate-cols">
+      <div class="debate-side against">
+        <div class="debate-side-label">Skeptic: The finding that would make me recommend a full pivot…</div>
+        <textarea class="answer-textarea" id="contra-skep" placeholder="If the data showed [specific finding], I'd say the whole concept needs rethinking — because that would mean [what it implies about the core assumption]." oninput="data.contraSkep=this.value" style="min-height:80px"></textarea>
+      </div>
+      <div class="debate-side for">
+        <div class="debate-side-label">Strategist: The finding I'd push back on even if data showed it…</div>
+        <textarea class="answer-textarea" id="contra-strat" placeholder="Even if the data showed [specific bad finding], I'd argue we should still [continue / adjust / reframe] because [reason]." oninput="data.contraStrat=this.value" style="min-height:80px"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="question-wrap" style="margin-top:1rem">
+    <div class="task-role team">Team discussion · Scribe captures the answer</div>
+    <div class="question-text">After the debate: what contradicting data would actually change the approach — and what would the next step be if you found it?</div>
+    <textarea class="answer-textarea" id="contra-data" placeholder="If [specific finding] appeared in the data, the right response would be [specific action — pivot / reframe / dig deeper into X] because [reason]." oninput="data.contraData=this.value"></textarea>
+  </div>
+
+  <div class="question-wrap">
+    <div class="task-role analyst">Analyst answers first · Strategist confirms or disputes</div>
+    <div class="question-text">What is the single question in this survey that does the most work — the one that most directly tests whether the hypothesis is right?</div>
+    <textarea class="answer-textarea" id="key-question" placeholder='e.g. "How likely are you to switch from [current solution] if [this solution] offered [specific benefit] for [specific price]?" — because it tests actual switch behavior, not just attitudes.' oninput="data.keyQuestion=this.value"></textarea>
+  </div>
+
+  <!-- PC GATE 4 -->
+  <div class="pc-gate" style="margin-top:1.5rem">
+    <div class="pc-gate-icon">⚡</div>
+    <div style="flex:1">
+      <div class="pc-gate-name">PC Checkpoint · Part 4 — Your Survey</div>
+      <div class="pc-gate-title">Flag your PC before moving on</div>
+      <div class="pc-gate-desc">Raise your hand or flag down your Peer Catalyst. They'll ask your team a question about your hypothesis and what validation actually looks like. Once they're satisfied, they'll give you the unlock code.</div>
+      <div class="pc-code-row">
+        <input type="text" class="pc-code-input" id="gate-4-input" placeholder="Enter code" maxlength="12" oninput="this.value=this.value.toUpperCase()">
+        <button class="pc-submit-btn" onclick="checkGate(4)">Unlock →</button>
+      </div>
+      <div class="pc-gate-status" id="gate-4-status"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 6: REAL FINDINGS ══════════ -->
+<div class="screen" id="screen-6">
+  <div class="part-tag">Part 6 · 10–15 minutes</div>
+  <h2>Your Real Survey Findings</h2>
+  <div class="timer-badge">⏱ 10–15 minutes · Work from your actual data</div>
+  <p class="lead">You completed your survey independently — now it's time to actually dig into what it shows. Open your results and work through the data. You need a minimum of 3 findings — things you genuinely discovered by analyzing your responses, not things you already assumed before you collected them.</p>
+  <p class="lead" style="margin-top:.75rem">For each finding: state what the data shows, explain what it means for your hypothesis, and mark whether it supports, challenges, or complicates your assumption.</p>
+
+  <div class="info-box" style="margin-bottom:1.5rem">
+    <strong>What counts as a finding?</strong> A finding is a pattern, trend, or relationship you discovered in the data — not something you already believed. "Most respondents said they'd use my app" is not a finding. "67% of respondents who identified as frequent users said they'd pay $5 or more — compared to only 12% of occasional users" is a finding. It needs a number, a segment, and a comparison.
+  </div>
+
+  <!-- Finding 1 -->
+  <div class="finding-card">
+    <div class="finding-num">Finding 1 — Required</div>
+    <div class="question-wrap" style="margin-bottom:.875rem;margin-top:.5rem">
+      <div class="question-text">State your finding — include specific numbers or percentages</div>
+      <textarea class="answer-textarea" id="finding-1-text" placeholder="e.g. 58% of respondents who reported experiencing [specific problem] said they would pay for a solution — compared to only 11% of those who did not report the problem. This was the clearest segment split in our data." oninput="data.finding1Text=this.value"></textarea>
+    </div>
+    <div class="question-wrap" style="margin-bottom:.875rem">
+      <div class="question-text">What does this finding mean for your hypothesis?</div>
+      <textarea class="answer-textarea" id="finding-1-meaning" placeholder="e.g. This supports our core assumption that [problem awareness] drives willingness to pay. It also suggests we should focus our outreach on people who already recognize they have the problem, rather than trying to convince people the problem exists." oninput="data.finding1Meaning=this.value" style="min-height:56px"></textarea>
+    </div>
+    <div>
+      <div class="question-sub" style="margin-bottom:.5rem">This finding <strong>_____</strong> my/our hypothesis:</div>
+      <div class="finding-badge">
+        <button class="stance-btn" id="s1-sup" onclick="setStance(1,'supports',this)">✓ Supports it</button>
+        <button class="stance-btn" id="s1-cha" onclick="setStance(1,'challenges',this)">✗ Challenges it</button>
+        <button class="stance-btn" id="s1-com" onclick="setStance(1,'complicates',this)">~ Complicates it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Finding 2 -->
+  <div class="finding-card">
+    <div class="finding-num">Finding 2 — Required</div>
+    <div class="question-wrap" style="margin-bottom:.875rem;margin-top:.5rem">
+      <div class="question-text">State your finding — include specific numbers or percentages</div>
+      <textarea class="answer-textarea" id="finding-2-text" placeholder="e.g. We expected [demographic group] to be our primary audience, but respondents from [different group] showed 2x higher engagement with our concept. Only 22% of our expected target said they'd use the product vs. 44% of the unexpected group." oninput="data.finding2Text=this.value"></textarea>
+    </div>
+    <div class="question-wrap" style="margin-bottom:.875rem">
+      <div class="question-text">What does this finding mean for your hypothesis?</div>
+      <textarea class="answer-textarea" id="finding-2-meaning" placeholder="e.g. This challenges our assumption about target audience. We may have been designing for the wrong person. It raises the question: do we pivot to the segment that's more interested, or do we investigate why our expected audience isn't responding?" oninput="data.finding2Meaning=this.value" style="min-height:56px"></textarea>
+    </div>
+    <div>
+      <div class="question-sub" style="margin-bottom:.5rem">This finding <strong>_____</strong> my/our hypothesis:</div>
+      <div class="finding-badge">
+        <button class="stance-btn" id="s2-sup" onclick="setStance(2,'supports',this)">✓ Supports it</button>
+        <button class="stance-btn" id="s2-cha" onclick="setStance(2,'challenges',this)">✗ Challenges it</button>
+        <button class="stance-btn" id="s2-com" onclick="setStance(2,'complicates',this)">~ Complicates it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Finding 3 -->
+  <div class="finding-card">
+    <div class="finding-num">Finding 3 — Required</div>
+    <div class="question-wrap" style="margin-bottom:.875rem;margin-top:.5rem">
+      <div class="question-text">State your finding — include specific numbers or percentages</div>
+      <textarea class="answer-textarea" id="finding-3-text" placeholder="e.g. When we cross-tabbed [Variable A] against [Variable B], we found that [specific pattern]. This relationship wasn't something we planned to test — it emerged from the data." oninput="data.finding3Text=this.value"></textarea>
+    </div>
+    <div class="question-wrap" style="margin-bottom:.875rem">
+      <div class="question-text">What does this finding mean for your hypothesis?</div>
+      <textarea class="answer-textarea" id="finding-3-meaning" placeholder="e.g. This finding complicates our hypothesis because it suggests [nuance]. The relationship between [X] and [Y] is more complex than we assumed. We'd need more data to understand whether this is a reliable pattern or an artifact of our sample." oninput="data.finding3Meaning=this.value" style="min-height:56px"></textarea>
+    </div>
+    <div>
+      <div class="question-sub" style="margin-bottom:.5rem">This finding <strong>_____</strong> my/our hypothesis:</div>
+      <div class="finding-badge">
+        <button class="stance-btn" id="s3-sup" onclick="setStance(3,'supports',this)">✓ Supports it</button>
+        <button class="stance-btn" id="s3-cha" onclick="setStance(3,'challenges',this)">✗ Challenges it</button>
+        <button class="stance-btn" id="s3-com" onclick="setStance(3,'complicates',this)">~ Complicates it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Finding 4 -->
+  <div class="finding-card" style="border-style:dashed">
+    <div class="finding-num" style="background:var(--text3)">Finding 4 — Optional</div>
+    <div class="question-wrap" style="margin-bottom:.875rem;margin-top:.5rem">
+      <div class="question-text">Bonus finding — something unexpected or that opens a new question</div>
+      <textarea class="answer-textarea" id="finding-4-text" placeholder="e.g. An unexpected finding from our open-text responses: multiple respondents independently mentioned [theme] — something we never asked about directly. This might represent an unmet need we hadn't considered." oninput="data.finding4Text=this.value"></textarea>
+    </div>
+    <div class="question-wrap" style="margin-bottom:.875rem">
+      <div class="question-text">What does it mean? What would you investigate next?</div>
+      <textarea class="answer-textarea" id="finding-4-meaning" oninput="data.finding4Meaning=this.value" style="min-height:56px" placeholder="This opens a question we didn't plan to ask. If we ran a follow-up study, we would..."></textarea>
+    </div>
+    <div>
+      <div class="finding-badge">
+        <button class="stance-btn" id="s4-sup" onclick="setStance(4,'supports',this)">✓ Supports it</button>
+        <button class="stance-btn" id="s4-cha" onclick="setStance(4,'challenges',this)">✗ Challenges it</button>
+        <button class="stance-btn" id="s4-com" onclick="setStance(4,'complicates',this)">~ Complicates it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PC GATE 6 -->
+  <div class="pc-gate" style="margin-top:1.5rem">
+    <div class="pc-gate-icon">⚡</div>
+    <div style="flex:1">
+      <div class="pc-gate-name">PC Checkpoint · Part 6 — Real Findings</div>
+      <div class="pc-gate-title">Final check-in with your PC before downloading</div>
+      <div class="pc-gate-desc">Flag your Peer Catalyst for the last checkpoint. They'll ask you to synthesize what you found — what does your data actually say, and does it support your hypothesis? Once they're satisfied, they'll give you the unlock code to download your report.</div>
+      <div class="pc-code-row">
+        <input type="text" class="pc-code-input" id="gate-6-input" placeholder="Enter code" maxlength="12" oninput="this.value=this.value.toUpperCase()">
+        <button class="pc-submit-btn" onclick="checkGate(6)">Unlock →</button>
+      </div>
+      <div class="pc-gate-status" id="gate-6-status"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 5: REPORT BUILDER ══════════ -->
+<div class="screen" id="screen-5">
+  <div class="part-tag">Part 5 · 15 minutes</div>
+  <h2>Report Builder</h2>
+  <div class="timer-badge">⏱ 15 minutes · Draft your full analysis report</div>
+  <p class="lead">Your final survey report has four sections. Draft each one below. It doesn't need to be perfect — it needs to be honest, specific, and grounded in your data. The preview at the bottom assembles everything as you type.</p>
+
+  <hr class="div">
+
+  <div class="report-section" id="rs-1">
+    <div class="report-section-header">
+      <div class="report-num">1</div>
+      <div><div class="report-section-title">Executive Summary <span class="task-role scribe" style="margin-left:6px;vertical-align:middle">Scribe owns this</span></div><div class="report-section-hint">1 paragraph · Purpose of survey + what the data showed. Write for someone who has 30 seconds.</div></div>
+    </div>
+    <textarea class="answer-textarea" id="rpt-exec" rows="4" placeholder="This survey tested whether [target audience] would [take specific action] in response to [your concept]. I collected [n] responses over [timeframe] via [method]. Key finding: [one-sentence summary of what the data showed about your core hypothesis]." oninput="data.rptExec=this.value;updatePreview()" style="min-height:90px"></textarea>
+    <div class="word-count" id="wc-exec">0 words</div>
+  </div>
+
+  <div class="report-section" id="rs-2">
+    <div class="report-section-header">
+      <div class="report-num">2</div>
+      <div><div class="report-section-title">Methodology <span class="task-role skeptic" style="margin-left:6px;vertical-align:middle">Skeptic owns this</span></div><div class="report-section-hint">1–2 paragraphs · How data was collected, sample size, and limitations. Skeptic: be honest about what could be wrong.</div></div>
+    </div>
+    <textarea class="answer-textarea" id="rpt-method" rows="4" placeholder="Data was collected via [platform] between [dates] through [channels]. I received [n] complete responses from [description of respondents].&#10;&#10;Limitations: [e.g. sample skews toward X / self-selection / small n]. These affect how confidently I can generalize the findings." oninput="data.rptMethod=this.value;updatePreview()" style="min-height:90px"></textarea>
+    <div class="word-count" id="wc-method">0 words</div>
+  </div>
+
+  <div class="report-section" id="rs-3">
+    <div class="report-section-header">
+      <div class="report-num">3</div>
+      <div><div class="report-section-title">Key Findings <span class="task-role analyst" style="margin-left:6px;vertical-align:middle">Analyst drafts · Everyone challenges</span></div><div class="report-section-hint">3 findings — connect each one back to your hypothesis. Describe what it says AND what it means.</div></div>
+    </div>
+    <div style="margin-bottom:.75rem">
+      <div class="question-sub" style="margin-bottom:.5rem">Finding 1 — Your most important finding (supports or challenges hypothesis)</div>
+      <textarea class="answer-textarea" id="rpt-f1" rows="3" placeholder="Finding: [What the data shows with specific numbers/percentages]. This matters because: [Why it supports or challenges your hypothesis]." oninput="data.rptF1=this.value;updatePreview()"></textarea>
+    </div>
+    <div style="margin-bottom:.75rem">
+      <div class="question-sub" style="margin-bottom:.5rem">Finding 2 — A surprising or nuanced result (Skeptic should push this one)</div>
+      <textarea class="answer-textarea" id="rpt-f2" rows="3" placeholder="Finding: [What surprised the team]. This suggests: [What it means — and what questions it raises]." oninput="data.rptF2=this.value;updatePreview()"></textarea>
+    </div>
+    <div>
+      <div class="question-sub" style="margin-bottom:.5rem">Finding 3 — Segment-specific insight from your cross-tab or filter work</div>
+      <textarea class="answer-textarea" id="rpt-f3" rows="3" placeholder="When we [filtered/cross-tabbed] [variable] by [variable], we found [specific finding]. This means [implication for target market or product]." oninput="data.rptF3=this.value;updatePreview()"></textarea>
+    </div>
+  </div>
+
+  <div class="report-section" id="rs-4">
+    <div class="report-section-header">
+      <div class="report-num">4</div>
+      <div><div class="report-section-title">Recommendations <span class="task-role strategist" style="margin-left:6px;vertical-align:middle">Strategist drafts · Skeptic approves</span></div><div class="report-section-hint">1–2 paragraphs. Based on data, what should you do next? Be honest if the data challenges your assumption.</div></div>
+    </div>
+    <textarea class="answer-textarea" id="rpt-rec" rows="5" placeholder="Based on my findings, I recommend [specific next step]. The data [supports / challenges / partially validates] my original hypothesis because [specific reason with data reference].&#10;&#10;If I ran a follow-up study, I would [next validation step] to [what I'd be confirming or testing]." oninput="data.rptRec=this.value;updatePreview()" style="min-height:100px"></textarea>
+    <div class="word-count" id="wc-rec">0 words</div>
+  </div>
+
+  <div class="report-preview">
+    <div class="rp-label">Report Preview — Updates as you type</div>
+    <div class="rp-section"><div class="rp-section-title">Executive Summary</div><div class="rp-content" id="prev-exec">Not yet drafted.</div></div>
+    <div class="rp-section"><div class="rp-section-title">Methodology</div><div class="rp-content" id="prev-method">Not yet drafted.</div></div>
+    <div class="rp-section"><div class="rp-section-title">Key Findings</div><div class="rp-content" id="prev-findings">Not yet drafted.</div></div>
+    <div class="rp-section"><div class="rp-section-title">Recommendations</div><div class="rp-content" id="prev-rec">Not yet drafted.</div></div>
+  </div>
+</div>
+
+<!-- ══════════ SCREEN 7: DOWNLOAD ══════════ -->
+<div class="screen" id="screen-7">
+  <div class="part-tag">Export · Download Your Report</div>
+  <h2>Your Analysis Report is Ready</h2>
+  <p class="lead" style="margin-bottom:1.5rem">Everything you wrote across all five parts is compiled below. Review it, then download the formatted PDF.</p>
+
+  <div class="good-box" id="completion-check">Checking completeness...</div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <div class="card-label">What's included in your PDF</div>
+    <ul class="checklist" style="margin-top:.5rem">
+      <li>Original survey goal + refined hypothesis</li>
+      <li>Your key assumption identified</li>
+      <li>Cross-tabulation analysis answers (3 questions)</li>
+      <li>Filter Lab analysis answers (3 questions)</li>
+      <li>Your survey mapped: cross-tab variables, filters, confirm/contradict scenarios</li>
+      <li>Full 4-section analysis report</li>
+    </ul>
+  </div>
+
+  <div class="warn-box">Before downloading: make sure your team name and survey topic are filled in from the Setup screen. These appear in the PDF header.</div>
+
+  <button class="download-btn" onclick="downloadPDF()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Download Analysis Report (PDF)
+  </button>
+</div>
+
+</div><!-- /main-content -->
+
+<!-- ══════════ SIDEBAR ══════════ -->
+<div class="sidebar">
+  <div class="sidebar-section" id="sb-0">
+    <div class="sidebar-title">About This Lab</div>
+    <div class="sidebar-card"><div class="sc-title">Duration</div><div class="sc-body">~60–90 minutes depending on discussion depth. Budget extra for Part 4 — it's where the real work happens.</div></div>
+    <div class="sidebar-card"><div class="sc-title">The Dataset</div><div class="sc-body">NomNow is a fictional campus food delivery startup. 240 survey responses. Their hypothesis: frequent orderers will pay a premium for guaranteed 20-minute delivery.</div></div>
+  </div>
+
+  <div class="sidebar-section" id="sb-concepts">
+    <div class="sidebar-title">Key Concepts</div>
+    <div class="sidebar-def"><div class="sd-term">Cross-Tabulation</div><div class="sd-def">Comparing two variables to see how the distribution of one changes across categories of another. Reveals relationships between factors in your data.</div></div>
+    <div class="sidebar-def"><div class="sd-term">Data Filtering</div><div class="sd-def">Narrowing your dataset to a specific segment by applying criteria. Lets you zoom in on your actual target customer rather than analyzing the full sample.</div></div>
+    <div class="sidebar-def"><div class="sd-term">Hypothesis Testing</div><div class="sd-def">Structuring your survey around a specific, testable assumption. The data either supports, contradicts, or forces you to refine the assumption.</div></div>
+    <div class="sidebar-def"><div class="sd-term">Beachhead Market</div><div class="sd-def">The smallest viable segment you could win first before expanding. Often found by applying your most restrictive filters — the "power user" segment.</div></div>
+  </div>
+
+  <div class="sidebar-section" id="sb-report">
+    <div class="sidebar-title">Report Structure (from slides)</div>
+    <div class="sidebar-card" style="margin-bottom:6px"><div class="sc-title" style="color:var(--teal)">1 · Executive Summary</div><div class="sc-body">Purpose of survey + key findings in one paragraph.</div></div>
+    <div class="sidebar-card" style="margin-bottom:6px"><div class="sc-title" style="color:var(--teal)">2 · Methodology</div><div class="sc-body">How data was collected, sample size, limitations.</div></div>
+    <div class="sidebar-card" style="margin-bottom:6px"><div class="sc-title" style="color:var(--teal)">3 · Findings &amp; Insights</div><div class="sc-body">Data-driven analysis with 3–5 major insights. Use visualizations where possible.</div></div>
+    <div class="sidebar-card"><div class="sc-title" style="color:var(--teal)">4 · Recommendations</div><div class="sc-body">What actions should be taken based on findings?</div></div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-title">NomNow Dataset — Overview</div>
+    <div class="sidebar-stat"><div class="ss-num">240</div><div class="ss-label">Total survey responses</div></div>
+    <div class="sidebar-stat"><div class="ss-num">36%</div><div class="ss-label">Full-sample premium willingness</div></div>
+    <div class="sidebar-stat"><div class="ss-num">68</div><div class="ss-label">High-frequency orderers (3x+/wk)</div></div>
+    <div class="sidebar-stat"><div class="ss-num">64%</div><div class="ss-label">Premium willingness among frequent orderers</div></div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-title">Common Mistakes to Avoid</div>
+    <ul class="checklist">
+      <li>Reporting percentages without the sample size (n=5 vs n=200 means very different things)</li>
+      <li>Treating "I would use this" as the same as "I would pay for this"</li>
+      <li>Ignoring contradicting data because it's inconvenient</li>
+      <li>Describing what the data says without saying what it means</li>
+      <li>Writing recommendations that aren't grounded in specific findings</li>
+    </ul>
+  </div>
+</div>
+</div><!-- /main-layout -->
+
+<div class="footer-nav">
+  <div class="nav-info" id="nav-info"><strong>Setup</strong> · Complete all parts to unlock the download</div>
+  <div class="nav-btns">
+    <button class="btn" id="btn-back" onclick="go(-1)" disabled>← Back</button>
+    <button class="btn primary" id="btn-next" onclick="go(1)">Next Part →</button>
+  </div>
+</div>
+
+<script>
+// ── DATA STORE ──
+let teamName='', surveyTopic='', cur=0, teamMode=2, pcPresent=true;
+const selectedRoles=new Set();
+const stances={1:'',2:'',3:'',4:''};
+const data={
+  indieGoal1:'',indieGoal2:'',
+  hypOriginal:'',hypRewritten:'',hypDefend:'',hypChallenge:'',hypAssumption:'',
+  xtQ1:'',xtQ2:'',xtQ3a:'',xtQ3b:'',xtQ3:'',
+  flQ1:'',flDebateFor:'',flDebateAgainst:'',flQ2:'',flQ3:'',
+  yourHyp:'',yourXtab:'',yourFilter:'',
+  confirmStrat:'',confirmSkep:'',confirmData:'',
+  contraSkep:'',contraStrat:'',contraData:'',keyQuestion:'',
+  rptExec:'',rptMethod:'',rptF1:'',rptF2:'',rptF3:'',rptRec:'',
+  xtQ1b:'',xtQ2b:'',xtQ2c:'',xtSynthesis:'',
+  finding1Text:'',finding1Meaning:'',
+  finding2Text:'',finding2Meaning:'',
+  finding3Text:'',finding3Meaning:'',
+  finding4Text:'',finding4Meaning:''
+};
+
+// ── TEAM MODE ──
+const MODE_NOTES={
+  1:'<strong>Solo mode:</strong> All indie-write fields show a single column. On debate cards, write your initial take in the left field, then challenge yourself in the right field before writing your final answer.',
+  2:'<strong>2-person mode:</strong> Person A = Analyst + Skeptic (drive the data tools, challenge findings). Person B = Strategist + Scribe (connect data to hypothesis, write consensus answers). On debates, A argues skeptical; B argues strategic.',
+  3:'<strong>3-person mode:</strong> Assign Analyst, Skeptic, and Strategist. The Strategist also serves as Scribe. Three people means every debate has a tiebreaker — use majority vote on consensus answers.',
+  4:'<strong>4-person mode:</strong> All four roles filled. Each person owns their role tasks independently. Consensus answers require at least 3/4 agreement.'
+};
+
+// Configuration for each indie section per mode
+// Each entry: { cols: n, labels: [...], placeholders: [...] }
+const INDIE_CONFIGS={
+  p1:{ // Part 1 — each person writes their OWN survey hypothesis/goal before the group compares
+    1:{cols:1,labels:['Your survey goal — write it before refining'],subs:['Write your current hypothesis in one sentence. This is for your individual survey.'],placeholders:['My survey is testing whether [specific segment] will [specific behavior] because [specific reason]...']},
+    2:{cols:2,labels:['Person A — write YOUR hypothesis','Person B — write YOUR hypothesis'],subs:['Your own survey\'s goal — don\'t share yet.','Your own survey\'s goal — don\'t share yet.'],placeholders:['My survey is testing whether [specific segment] will [specific action] because [specific reason]...','My survey is testing whether [specific segment] will [specific action] because [specific reason]...']},
+    3:{cols:3,labels:['Person 1 — your hypothesis','Person 2 — your hypothesis','Person 3 — your hypothesis'],subs:['Write your own survey\'s goal. Don\'t share yet.','Write your own survey\'s goal. Don\'t share yet.','Write your own survey\'s goal. Don\'t share yet.'],placeholders:['My survey is testing whether...','My survey is testing whether...','My survey is testing whether...']},
+    4:{cols:4,labels:['Analyst — your hypothesis','Strategist — your hypothesis','Skeptic — your hypothesis','Scribe — your hypothesis'],subs:['Your survey\'s goal.','Your survey\'s goal.','Your survey\'s goal.','Your survey\'s goal.'],placeholders:['My survey is testing whether...','My survey is testing whether...','My survey is testing whether...','My survey is testing whether...']},
+  },
+  p2:{ // Part 2 — cross-tab independent exploration
+    1:{cols:1,labels:['Your most interesting cross-tab finding'],subs:['Explore two different combos — write your best finding here.'],placeholders:['I cross-tabbed [Row] vs [Column] and found [what you saw]. This matters because [why].']},
+    2:{cols:2,labels:['Analyst\'s most interesting finding','Strategist\'s most interesting finding'],subs:['Analyst drives the tool — pick one combo to explore.','Strategist picks a different combo to explore.'],placeholders:['I cross-tabbed [Row] vs [Column] and found: [what you saw]. This is interesting because: [why it matters].','I cross-tabbed [Row] vs [Column] and found: [what you saw]. This matters for the business because: [implication].']},
+    3:{cols:3,labels:['Analyst\'s finding','Strategist\'s finding','Skeptic\'s finding'],subs:['Analyst explores one combo.','Strategist explores a different combo.','Skeptic explores a third — look for something that challenges the hypothesis.'],placeholders:['I cross-tabbed [Row] vs [Column] and found [what]. Interesting because [why].','I cross-tabbed [Row] vs [Column] and found [what]. Business implication: [what].','I cross-tabbed [Row] vs [Column] and found [what]. This complicates the hypothesis because [why].']},
+    4:{cols:4,labels:['Analyst','Strategist','Skeptic','Scribe'],subs:['Analyst explores one combo.','Strategist explores another.','Skeptic looks for a challenging pattern.','Scribe picks any remaining combo.'],placeholders:['I cross-tabbed [Row] vs [Column] and found [what]. Interesting because [why].','I cross-tabbed [Row] vs [Column] and found [what]. Business implication: [what].','I cross-tabbed [Row] vs [Column] and found [what]. This challenges/complicates because [why].','I cross-tabbed [Row] vs [Column] and found [what]. Notable because [why].']},
+  },
+  p4:{ // Part 4 — confirming data
+    1:{cols:1,labels:['Your take — what would confirming data look like?'],subs:['Write your optimistic version first, then scroll down and challenge it in the debate card.'],placeholders:['I\'d feel validated if I saw... [specific % in specific segment doing specific thing in my data]']},
+    2:{cols:2,labels:['Optimistic take — Person B (Strategist)','Skeptical take — Person A (Skeptic)'],subs:['What would make you feel the hypothesis is confirmed?','What bar would actually count as proof?'],placeholders:['I\'d feel validated if I saw... [specific % in specific segment doing specific thing]','I\'d only call this confirmed if... [higher bar — actual intent, specific threshold, not just stated interest]']},
+    3:{cols:3,labels:['Strategist\'s take','Skeptic\'s take','Analyst\'s take'],subs:['Optimistic — what confirms it?','Skeptical — what actually counts?','Data-driven — what does the number need to be?'],placeholders:['I\'d feel validated if I saw... [specific pattern]','I\'d only call this confirmed if... [specific threshold]','The data would need to show... [specific numbers]']},
+    4:{cols:4,labels:['Strategist','Skeptic','Analyst','Scribe'],subs:['Optimistic take.','Skeptical take — raise the bar.','What number needs to appear in the data?','Capture the most important constraint from the others.'],placeholders:['I\'d feel validated if... [specific pattern]','I\'d only call this confirmed if... [specific threshold]','The data needs to show... [specific numbers/segments]','The consensus validation threshold should be... [synthesized from above]']},
+  },
+};
+
+const INDIE_DATA_KEYS={
+  p1:['indieGoal1','indieGoal2','indieGoal3','indieGoal4'],
+  p2:['xtQ3a','xtQ3b','xtQ3c','xtQ3d'],
+  p4:['confirmStrat','confirmSkep','confirmAnal','confirmScribe'],
+};
+
+// Extend data store with extra keys
+Object.assign(data,{indieGoal3:'',indieGoal4:'',xtQ3c:'',xtQ3d:'',confirmAnal:'',confirmScribe:''});
+
+function buildIndieCols(sectionKey,mode){
+  const cfg=INDIE_CONFIGS[sectionKey][mode];
+  const keys=INDIE_DATA_KEYS[sectionKey];
+  const colClass='indie-cols'+(cfg.cols===1?' cols-1':cfg.cols===3?' cols-3':cfg.cols===4?' cols-4':'');
+  let html=`<div class="${colClass}">`;
+  for(let i=0;i<cfg.cols;i++){
+    html+=`<div>
+      <div class="indie-col-label">${cfg.labels[i]}</div>
+      <div style="font-family:var(--font-mono);font-size:9px;color:var(--text3);margin-bottom:5px">${cfg.subs[i]}</div>
+      <textarea class="answer-textarea" id="indie-${sectionKey}-${i}" placeholder="${cfg.placeholders[i]}" oninput="data['${keys[i]}']=this.value" style="min-height:${sectionKey==='p1'?'56':'80'}px">${data[keys[i]]||''}</textarea>
+    </div>`;
+  }
+  html+='</div>';
+  return html;
+}
+
+function rebuildIndieSections(mode){
+  // P1 — hypothesis sharpener indie section
+  const p1=document.getElementById('indie-section-p1');
+  if(p1){
+    const soloNote=mode===1?'<div class="info-box" style="margin-bottom:.75rem"><strong>Solo mode:</strong> Write your survey hypothesis as you currently understand it. After the examples, you\'ll rewrite it using the template — compare your before and after.</div>':'';
+    const teamNote=mode>1?`<div class="task-role team" style="margin-bottom:.5rem">Everyone → 2 minutes · write independently, don't share yet</div><div class="question-text" style="margin-bottom:.75rem">Each person writes their <em>own</em> survey hypothesis — one sentence, before looking at the template or examples. These are individual surveys, so each person has their own. The goal is to capture your starting point before the sharpening process.</div>`:'';
+    const consensusText=mode===1
+      ?'After working through the examples: did your first sentence hold up? How would you improve it?'
+      :'Share your hypotheses with each other. Notice the differences in how each person framed their testing assumption — the template below will help everyone sharpen their own.';
+    p1.innerHTML=soloNote+teamNote+buildIndieCols('p1',mode)+`
+      <div class="consensus-wrap" style="margin-top:.75rem">
+        <div class="consensus-label">${consensusText}</div>
+      </div>`;
+  }
+
+  // P2 — cross-tab indie exploration
+  const p2=document.getElementById('indie-section-p2');
+  if(p2){
+    const explorerNote=mode===1
+      ?'<div class="indie-sub" style="margin-bottom:.75rem">Explore at least two different variable combos. Record your best finding below.</div>'
+      :`<div class="indie-sub" style="margin-bottom:.75rem">${{2:'Analyst picks one combo · Strategist picks another',3:'Each person picks a different combo',4:'Each person picks a different combo'}[mode]||'Each person picks a different combo'} · 90 seconds each · then share back</div>`;
+    p2.innerHTML=`<div class="indie-header"><div>
+      <div class="indie-title">3. Independent Exploration — ${mode===1?'Try multiple combos':'Each person picks a different combo'}</div>
+      ${explorerNote}
+    </div></div>`+buildIndieCols('p2',mode)+`
+    <div class="consensus-wrap">
+      <div class="consensus-label">${mode===1?'Your most actionable finding from all the combos you explored:':'After sharing back — which finding is most actionable, and why?'}</div>
+      <textarea class="answer-textarea" id="xt-q3" placeholder="${mode===1?'My most actionable finding from the cross-tab exploration is...':'The more actionable finding is [which role\'s] because...'}" oninput="data.xtQ3=this.value" style="min-height:56px">${data.xtQ3||''}</textarea>
+    </div>`;
+  }
+
+  // P4 — confirming data indie section
+  const p4=document.getElementById('indie-section-p4');
+  if(p4){
+    p4.innerHTML=`<div class="indie-header"><div>
+      <div class="indie-title">What does confirming data look like for your survey?</div>
+      <div class="indie-sub">${mode===1?'Think through both an optimistic and skeptical lens before writing your final threshold below.':'Each person writes their own answer independently — 90 seconds — then share and compare'}</div>
+    </div></div>`+buildIndieCols('p4',mode)+`
+    <div class="consensus-wrap">
+      <div class="consensus-label">${mode===1?'After thinking through both lenses — what threshold actually counts as validation?':'After comparing — what threshold actually counts as validation for this survey?'}</div>
+      <textarea class="answer-textarea" id="confirm-data" placeholder="This hypothesis is validated if [specific % of specific segment shows specific behavior at specific price point or threshold]..." oninput="data.confirmData=this.value" style="min-height:56px">${data.confirmData||''}</textarea>
+    </div>`;
+  }
+
+  // Update debate card labels for solo vs team
+  updateDebateLabels(mode);
+}
+
+function updateDebateLabels(mode){
+  const debFor=document.querySelector('.debate-side.for .debate-side-label');
+  const debAgainst=document.querySelector('.debate-side.against .debate-side-label');
+  if(!debFor||!debAgainst)return;
+  if(mode===1){
+    debAgainst.textContent='First take: The finding that would make me consider a pivot…';
+    debFor.textContent='Devil\'s advocate: Why I might push back even if data showed it…';
+  } else if(mode===2){
+    debAgainst.textContent='Skeptic — Person A: The finding that would make me recommend a full pivot…';
+    debFor.textContent='Strategist — Person B: The finding I\'d push back on even if data showed it…';
+  } else {
+    debAgainst.textContent='Skeptic: The finding that would make me recommend a full pivot…';
+    debFor.textContent='Strategist: The finding I\'d push back on even if data showed it…';
+  }
+}
+
+function setMode(n,btn){
+  teamMode=n;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const note=document.getElementById('mode-note');
+  if(note){note.innerHTML=MODE_NOTES[n]||'';note.classList.add('show');}
+  rebuildIndieSections(n);
+}
+function setPC(val,btn){
+  pcPresent=val;
+  document.querySelectorAll('#pc-yes,#pc-no').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const banner=document.getElementById('pc-intro-banner');
+  if(banner)banner.style.display=val?'flex':'none';
+}
+function toggleHint(id){
+  const el=document.getElementById(id);
+  if(el)el.classList.toggle('show');
+}
+
+// ── ROLE SYSTEM ──
+const ROLE_NAMES=['The Analyst','The Strategist','The Skeptic','The Scribe'];
+function toggleRole(idx,card){
+  card.classList.toggle('selected');
+  if(selectedRoles.has(idx))selectedRoles.delete(idx);
+  else selectedRoles.add(idx);
+  const el=document.getElementById('roles-selected');
+  if(selectedRoles.size===0){el.innerHTML='<span style="color:var(--text3);font-style:italic">No roles selected yet.</span>';return;}
+  el.innerHTML=[...selectedRoles].map(i=>`<strong style="color:var(--navy)">${ROLE_NAMES[i]}</strong>`).join(' · ')+' — '+selectedRoles.size+' role'+(selectedRoles.size===1?'':'s')+' assigned';
+  el.style.fontStyle='normal';
+}
+
+// ── STANCE BUTTONS ──
+function setStance(findingNum,stance,btn){
+  stances[findingNum]=stance;
+  ['sup','cha','com'].forEach(p=>{
+    const el=document.getElementById('s'+findingNum+'-'+p);
+    if(el)el.className='stance-btn';
+  });
+  btn.className='stance-btn selected-'+stance+'s';
+}
+
+// ── NAVIGATION ──
+const SCREEN_TITLES=['Setup','Part 1 · Hypothesis','Part 2 · Cross-Tab','Part 3 · Filter Lab','Part 4 · Your Survey','Part 5 · Report Builder','Part 6 · Your Findings','Download'];
+const TOTAL=8;
+
+function goScreen(idx,btn){
+  // Block forward navigation past a locked gate
+  if(idx>cur&&isGateLocked()){
+    const gate=SCREEN_GATE[cur];
+    const inp=document.getElementById('gate-'+gate+'-input');
+    if(inp){inp.classList.add('wrong');setTimeout(()=>inp.classList.remove('wrong'),400);}
+    const st=document.getElementById('gate-'+gate+'-status');
+    if(st){st.textContent='Check in with your PC before moving on.';st.className='pc-gate-status show err';}
+    return;
+  }
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+idx).classList.add('active');
+  document.querySelectorAll('.part-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  cur=idx;
+  document.getElementById('nav-info').innerHTML='<strong>'+SCREEN_TITLES[idx]+'</strong>';
+  document.getElementById('btn-back').disabled=idx===0;
+  document.getElementById('btn-next').disabled=(idx===TOTAL-1)||(SCREEN_GATE[idx]&&!gatesUnlocked[SCREEN_GATE[idx]]);
+  document.getElementById('btn-next').textContent=idx===TOTAL-2?'View Download →':'Next Part →';
+  document.getElementById('progress-fill').style.width=(idx/(TOTAL-1)*100)+'%';
+  if(idx===7)buildCompletionCheck();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function go(dir){
+  if(dir>0&&isGateLocked()){
+    // shake the gate input to signal they need to unlock first
+    const gate=SCREEN_GATE[cur];
+    const inp=document.getElementById('gate-'+gate+'-input');
+    if(inp){inp.classList.add('wrong');setTimeout(()=>inp.classList.remove('wrong'),400);}
+    const st=document.getElementById('gate-'+gate+'-status');
+    if(st){st.textContent='You need to check in with your PC before moving on.';st.className='pc-gate-status show err';}
+    return;
+  }
+  const next=Math.max(0,Math.min(TOTAL-1,cur+dir));
+  goScreen(next,document.getElementById('nav-'+next));
+}
+
+// ── GATE CODES (shared with PC guide) ──
+const GATE_CODES={2:'XTAB42',3:'FILTER7',4:'VALID88',6:'FOUND99'};
+const gatesUnlocked={2:false,3:false,4:false,6:false};
+// Map screen index → gate number (which gate must be cleared to leave that screen)
+const SCREEN_GATE={2:2,3:3,4:4,6:6};
+
+function checkGate(gateNum){
+  const input=document.getElementById('gate-'+gateNum+'-input');
+  const status=document.getElementById('gate-'+gateNum+'-status');
+  if(!input||!status)return;
+  const val=input.value.trim().toUpperCase();
+  if(val===GATE_CODES[gateNum]){
+    gatesUnlocked[gateNum]=true;
+    input.classList.remove('wrong');input.classList.add('right');
+    input.disabled=true;
+    status.textContent='✓ Unlocked — you can move on to the next part.';
+    status.className='pc-gate-status show ok';
+    document.getElementById('btn-next').disabled=false;
+  } else {
+    input.classList.remove('right');input.classList.add('wrong');
+    status.textContent='Incorrect code. Check with your PC.';
+    status.className='pc-gate-status show err';
+    setTimeout(()=>input.classList.remove('wrong'),400);
+  }
+}
+
+function isGateLocked(){
+  const gate=SCREEN_GATE[cur];
+  return gate&&!gatesUnlocked[gate];
+}
+function showHypEx(idx,btn){
+  document.querySelectorAll('[id^="hyp-ex-"]').forEach(el=>el.style.display='none');
+  document.getElementById('hyp-ex-'+idx).style.display='grid';
+  document.querySelectorAll('.ex-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── CROSS-TAB DATA ──
+const XTAB_DATA={
+  freq:{rows:['Daily (7x+)','3–6x/week','1–2x/week','Rarely/Never'],n:[28,40,82,90]},
+  year:{rows:['First Year','Sophomore','Junior','Senior'],n:[58,68,72,42]},
+  gender:{rows:['Male','Female','Non-binary/Other'],n:[108,118,14]},
+  major:{rows:['STEM','Business','Humanities/Arts','Health Sciences'],n:[74,68,52,46]},
+};
+const COL_DATA={
+  willpay:{label:'Willing to Pay Premium',cols:['Yes','No','Maybe'],
+    freq:[[72,14,14],[64,20,16],[28,52,20],[8,78,14]],
+    year:[[24,60,16],[58,28,14],[62,22,16],[18,64,18]],
+    gender:[[40,42,18],[38,44,18],[36,36,28]],
+    major:[[42,40,18],[48,34,18],[24,58,18],[32,50,18]]},
+  speed:{label:'Values Speed Over Price',cols:['Strongly','Somewhat','Not Really'],
+    freq:[[78,16,6],[62,28,10],[32,44,24],[14,36,50]],
+    year:[[30,42,28],[54,32,14],[58,28,14],[28,44,28]],
+    gender:[[44,38,18],[46,36,18],[38,40,22]],
+    major:[[52,34,14],[50,32,18],[34,44,22],[44,38,18]]},
+  platform:{label:'Primary Platform',cols:['DoorDash','Uber Eats','Campus App','Other'],
+    freq:[[36,28,28,8],[44,30,18,8],[52,28,12,8],[54,26,8,12]],
+    year:[[48,28,16,8],[44,26,22,8],[50,28,14,8],[52,28,10,10]],
+    gender:[[48,28,16,8],[44,30,18,8],[46,26,20,8]],
+    major:[[42,30,20,8],[48,28,16,8],[50,24,14,12],[44,28,18,10]]},
+  spend:{label:'Weekly Food Spend',cols:['Under $30','$30–50','$50–75','$75+'],
+    freq:[[4,22,36,38],[8,28,38,26],[18,44,28,10],[42,38,14,6]],
+    year:[[30,40,20,10],[14,32,34,20],[12,30,36,22],[20,40,28,12]],
+    gender:[[18,36,30,16],[22,38,28,12],[24,34,28,14]],
+    major:[[14,30,34,22],[16,34,32,18],[28,42,22,8],[18,38,30,14]]},
+};
+const INSIGHTS={
+  'freq-willpay':'💡 Daily and high-frequency orderers show dramatically higher premium willingness (72% and 64%) compared to occasional users (8%). This strongly supports NomNow\'s frequency-based targeting assumption.',
+  'freq-speed':'💡 Daily orderers heavily value speed (78% strongly agree) while occasional users don\'t (only 14%). Speed messaging should be targeted at frequent buyers only.',
+  'freq-platform':'💡 Frequent orderers are more likely to use the campus app than occasional users — suggesting brand loyalty is possible among the target segment.',
+  'freq-spend':'💡 Frequent orderers spend significantly more on food ($50–75+ range dominant) — confirming this segment has budget for premium pricing.',
+  'year-willpay':'💡 Sophomores and Juniors show the highest premium willingness (58–62%). Seniors are notably lower — possibly cooking more or living off-campus. First-years are also low, possibly budget-constrained.',
+  'year-speed':'💡 Mid-program students (Sophomore–Junior) value speed most highly. This aligns with the premium willingness data — target the 2nd and 3rd year segment.',
+  'year-platform':'💡 Platform preferences are fairly consistent across years. No strong class-year trend — platform loyalty doesn\'t vary much by school year.',
+  'gender-willpay':'💡 Premium willingness is similar across gender groups — gender alone isn\'t a strong predictor. Focus on behavioral segmentation instead.',
+  'major-willpay':'💡 Business majors show the highest premium willingness (48%) while Humanities students are lowest (24%). Consider whether major type correlates with schedule intensity or income expectations.',
+};
+
+function buildCrossTab(){
+  const rowVar=document.getElementById('row-var').value;
+  const colVar=document.getElementById('col-var').value;
+  const rows=XTAB_DATA[rowVar].rows;
+  const ns=XTAB_DATA[rowVar].n;
+  const colDef=COL_DATA[colVar];
+  const colPcts=colDef[rowVar];
+  const thead=document.getElementById('xtab-head');
+  const tbody=document.getElementById('xtab-body');
+  const tfoot=document.getElementById('xtab-foot');
+  const ROW_LABELS={freq:'Order Frequency',year:'Year in School',gender:'Gender',major:'Major Type'};
+  // header
+  thead.innerHTML='<th>'+(ROW_LABELS[rowVar]||rowVar)+'</th>'
+    +colDef.cols.map(c=>'<th>'+c+'</th>').join('')+'<th>n</th>';
+  // body
+  tbody.innerHTML='';
+  const maxPcts=colPcts[0].map((_,ci)=>Math.max(...colPcts.map(r=>r[ci])));
+  colPcts.forEach((row,ri)=>{
+    const tr=document.createElement('tr');
+    let cells='<td>'+rows[ri]+'</td>';
+    row.forEach((pct,ci)=>{
+      const isMax=pct===maxPcts[ci];
+      cells+=`<td class="${isMax?'cell-highlight':''}"><div class="cell-bar"><div class="cell-fill" style="width:${Math.min(80,pct*.8)}px"></div><span class="cell-pct">${pct}%</span></div></td>`;
+    });
+    cells+=`<td style="font-family:var(--font-mono);font-size:11px;color:var(--text3)">${ns[ri]}</td>`;
+    tr.innerHTML=cells;
+    tbody.appendChild(tr);
+  });
+  // footer totals
+  const totals=colDef.cols.map((_,ci)=>{
+    const weightedAvg=colPcts.reduce((sum,row,ri)=>sum+row[ci]*ns[ri],0)/ns.reduce((a,b)=>a+b,0);
+    return Math.round(weightedAvg);
+  });
+  tfoot.innerHTML='<td>All Groups</td>'+totals.map(t=>`<td><span class="cell-pct">${t}%</span></td>`).join('')+`<td style="font-family:var(--font-mono);font-size:11px">${ns.reduce((a,b)=>a+b,0)}</td>`;
+  // insight
+  const key=rowVar+'-'+colVar;
+  const box=document.getElementById('xtab-insight-box');
+  box.textContent=INSIGHTS[key]||'Try different variable combinations to see what relationships emerge in the data.';
+}
+
+// ── FILTER LAB ──
+const activeFilters=new Set();
+const FILTER_STATES={
+  none:{n:240,pay:36,spend:42,platform:'DoorDash (48%)',price:'$1–2 fee',text:'<strong>Full dataset · n=240</strong> — No filters applied. This is your complete sample. Add filters to zoom in on specific segments.'},
+  freq:{n:68,pay:64,spend:58,platform:'Campus App (38%)',price:'$2–3 fee',text:'<strong>Filters: Orders 3x+/week · n=68</strong> — High-frequency orderers. Premium willingness nearly doubles vs. the full sample. This is NomNow\'s primary target segment.'},
+  'freq+yr':{n:51,pay:71,spend:62,platform:'Campus App (42%)',price:'$2–3 fee',text:'<strong>Filters: High-Frequency + Sophomore/Junior · n=51</strong> — Strong premium willingness (71%). Mid-program frequent orderers are the most actionable beachhead segment. Large enough to validate, small enough to focus on.'},
+  'freq+yr+spend':{n:34,pay:79,spend:68,platform:'Campus App (44%)',price:'$3–4 fee',text:'<strong>Filters: Freq + Year + High Spender · n=34</strong> — Very high premium willingness (79%) and higher price tolerance ($3–4 fee). Getting small, but this is your power user profile.'},
+  'freq+yr+spend+speed':{n:28,pay:82,spend:72,platform:'Campus App (46%)',price:'$3–4 fee',text:'<strong>Filters: 4 active · n=28</strong> — Premium willingness: 82%. This is a very well-defined segment — frequent, on-campus, high-spend, speed-conscious mid-program students. Small sample but highly validated profile.'},
+  all:{n:22,pay:86,spend:76,platform:'Campus App (52%)',price:'$3–5 fee',text:'<strong>All 5 Filters Active · n=22</strong> — This is your "ideal early adopter." Very high willingness (86%) but sample is small. Useful for characterizing your target customer, but too small to base major pivots on.'},
+  yr:{n:140,pay:60,spend:50,platform:'DoorDash (44%)',price:'$2–3 fee',text:'<strong>Filter: Sophomore/Junior · n=140</strong> — Mid-program students show 60% premium willingness, compared to 36% overall. Year in school is a meaningful predictor.'},
+  spend:{n:98,pay:52,spend:68,platform:'DoorDash (46%)',price:'$2–3 fee',text:'<strong>Filter: Spends $50+/week · n=98</strong> — Higher food budgets correlate with premium willingness (52%). These respondents have discretionary food budget — important for pricing validation.'},
+  dorm:{n:158,pay:44,spend:48,platform:'Campus App (36%)',price:'$1–3 fee',text:'<strong>Filter: Lives on Campus · n=158</strong> — On-campus residents show moderately higher premium willingness (44%). Proximity to dining halls creates some competition, but speed matters more here.'},
+  speed:{n:112,pay:58,spend:52,platform:'Campus App (38%)',price:'$2–4 fee',text:'<strong>Filter: Values Speed · n=112</strong> — Speed-valuing respondents show strong premium willingness (58%). Self-selected group — good indicator of who will actually convert.'},
+};
+
+function getFilterKey(){
+  const fs=[...activeFilters].sort().join('+');
+  if(!fs)return'none';
+  if(activeFilters.has('freq')&&activeFilters.has('yr')&&activeFilters.has('spend')&&activeFilters.has('speed')&&activeFilters.has('dorm'))return'all';
+  if(activeFilters.has('freq')&&activeFilters.has('yr')&&activeFilters.has('spend')&&activeFilters.has('speed'))return'freq+yr+spend+speed';
+  if(activeFilters.has('freq')&&activeFilters.has('yr')&&activeFilters.has('spend'))return'freq+yr+spend';
+  if(activeFilters.has('freq')&&activeFilters.has('yr'))return'freq+yr';
+  if(activeFilters.has('freq'))return'freq';
+  if(activeFilters.has('yr'))return'yr';
+  if(activeFilters.has('spend'))return'spend';
+  if(activeFilters.has('dorm'))return'dorm';
+  if(activeFilters.has('speed'))return'speed';
+  return'none';
+}
+
+function toggleFilter(id,chip){
+  chip.classList.toggle('active');
+  if(activeFilters.has(id))activeFilters.delete(id);
+  else activeFilters.add(id);
+  updateFilterDisplay();
+}
+
+function updateFilterDisplay(){
+  const key=getFilterKey();
+  const state=FILTER_STATES[key]||FILTER_STATES.none;
+  document.getElementById('filter-result').innerHTML=state.text;
+  document.getElementById('f-n').textContent=state.n;
+  document.getElementById('f-pay').textContent=state.pay+'%';
+  document.getElementById('f-bar-pay').style.width=(state.pay)+'%';
+  document.getElementById('f-spend-val').textContent='$'+state.spend;
+  document.getElementById('f-platform').textContent=state.platform;
+  document.getElementById('f-price').textContent=state.price;
+}
+
+// ── MC QUESTIONS ──
+const mcAnswered={};
+function answerMC(id,optIdx,correct,el){
+  if(mcAnswered[id])return;
+  mcAnswered[id]=true;
+  const wrap=document.getElementById('mc-'+id);
+  const correctIdx=1; // B is always correct for xtab question
+  wrap.querySelectorAll('.mc-opt').forEach((o,i)=>{
+    if(i===optIdx)o.classList.add(correct?'selected-right':'selected-wrong');
+    if(i===correctIdx)o.classList.add('reveal-right');
+    o.onclick=null;
+  });
+  const fb=document.getElementById('mc-fb-'+id);
+  fb.className='mc-feedback show '+(correct?'right':'wrong');
+  const feedbacks={
+    xtab:[
+      'Not quite. That\'s describing a mean or average — cross-tabulation compares distributions across categories.',
+      'Correct. Cross-tabulation shows you how one variable distributes differently across the categories of another — revealing relationships that aggregate statistics hide.',
+      'That\'s data cleaning, not cross-tabulation. Cross-tabs work on your full dataset to compare segments.',
+      'Cross-tabulation doesn\'t determine statistical significance on its own — that requires additional tests. It reveals patterns worth investigating.',
+    ]
+  };
+  fb.textContent=(feedbacks[id]&&feedbacks[id][optIdx])||'';
+}
+
+// ── REPORT PREVIEW — FIXED ──
+function updatePreview(){
+  // Safe update - never use outerHTML
+  function setEl(id,val,fallback){
+    const el=document.getElementById(id);
+    if(!el)return;
+    if(val&&val.trim()){el.textContent=val;el.className='rp-content filled';}
+    else{el.textContent=fallback||'Not yet drafted.';el.className='rp-content';}
+  }
+  setEl('prev-exec',data.rptExec);
+  setEl('prev-method',data.rptMethod);
+  setEl('prev-rec',data.rptRec);
+  const f1=data.rptF1,f2=data.rptF2,f3=data.rptF3;
+  const combined=[f1&&'1. '+f1,f2&&'2. '+f2,f3&&'3. '+f3].filter(Boolean).join('\n\n');
+  setEl('prev-findings',combined||null);
+  // word counts
+  [['exec','rptExec'],['method','rptMethod'],['rec','rptRec']].forEach(([k,dk])=>{
+    const el=document.getElementById('wc-'+k);
+    if(el){const w=(data[dk]||'').trim().split(/\s+/).filter(Boolean).length;el.textContent=w+' words';}
+  });
+}
+
+// Wire up textarea events for report
+document.querySelectorAll('[id^="rpt-"]').forEach(el=>{
+  el.addEventListener('input',updatePreview);
+});
+
+// ── COMPLETION CHECK ──
+function buildCompletionCheck(){
+  const sections=[
+    {label:'Hypothesis rewritten',done:!!(data.hypRewritten&&data.hypRewritten.trim())},
+    {label:'Cross-tab questions answered',done:!!(data.xtQ1&&data.xtQ2)},
+    {label:'Filter lab questions answered',done:!!(data.flQ1&&data.flQ2)},
+    {label:'Your survey mapped',done:!!(data.yourHyp&&data.yourXtab)},
+    {label:'Report — Executive Summary',done:!!(data.rptExec&&data.rptExec.trim())},
+    {label:'Report — Findings',done:!!(data.rptF1&&data.rptF1.trim())},
+    {label:'Report — Recommendations',done:!!(data.rptRec&&data.rptRec.trim())},
+    {label:'Real Finding 1',done:!!(data.finding1Text&&data.finding1Text.trim())},
+    {label:'Real Finding 2',done:!!(data.finding2Text&&data.finding2Text.trim())},
+    {label:'Real Finding 3',done:!!(data.finding3Text&&data.finding3Text.trim())},
+  ];
+  const done=sections.filter(s=>s.done).length;
+  const box=document.getElementById('completion-check');
+  if(!box)return;
+  const pct=Math.round(done/sections.length*100);
+  if(pct>=90){box.className='good-box';box.innerHTML=`✓ <strong>${pct}% complete</strong> — You're in great shape. Download your report.`;}
+  else if(pct>=60){box.className='warn-box';box.innerHTML=`⚠ <strong>${pct}% complete</strong> — Almost there. Still needed: ${sections.filter(s=>!s.done).map(s=>s.label).join(', ')}.`;}
+  else{box.className='info-box';box.innerHTML=`📋 <strong>${pct}% complete</strong> — Several sections are empty. Go back and complete: ${sections.filter(s=>!s.done).slice(0,4).map(s=>s.label).join(', ')}.`;}
+}
+
+// ── PDF GENERATION ──
+function downloadPDF(){
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=210,M=20,CW=W-M*2;let y=M;
+  const add=(text,size,bold,color,indent)=>{
+    if(!text||!text.trim())return;
+    doc.setFontSize(size);doc.setFont('helvetica',bold?'bold':'normal');
+    doc.setTextColor(...(color||[28,25,23]));
+    doc.splitTextToSize(text,CW-(indent||0)).forEach(l=>{
+      if(y>272){doc.addPage();y=M;}
+      doc.text(l,M+(indent||0),y);y+=size*.42;
+    });y+=1.5;
+  };
+  const rule=(c)=>{doc.setDrawColor(...(c||[200,195,185]));doc.line(M,y,W-M,y);y+=4;};
+  const sHead=(label,r,g,b)=>{
+    if(y>255){doc.addPage();y=M;}
+    y+=3;doc.setFillColor(r||26,g||39,b||68);doc.rect(M,y-4,CW,8,'F');
+    doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);
+    doc.text(label,M,y);y+=5;rule();
+  };
+  const sub=(label)=>{doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor(14,116,144);doc.text(label,M,y);y+=5;};
+
+  // Cover
+  doc.setFillColor(26,39,68);doc.rect(0,0,W,40,'F');
+  doc.setFontSize(20);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);
+  doc.text('Survey Analysis Report',M,18);
+  doc.setFontSize(10);doc.setFont('helvetica','normal');doc.setTextColor(180,200,220);
+  doc.text('From Survey to Story — Business Validation Lab',M,26);
+  doc.text('Advanced Analysis Module',M,33);
+  doc.setTextColor(100,130,160);
+  doc.text(new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}),W-M,33,{align:'right'});
+  y=50;
+  add((teamName||'[Team Name]')+' · '+(surveyTopic||'[Survey Topic]'),13,true,[26,39,68]);
+  y+=2;rule([140,160,180]);
+
+  // Part 1
+  sHead('PART 1 — HYPOTHESIS SHARPENER');
+  sub('Individual Pre-Discussion ('+{1:'Solo',2:'2-person',3:'3-person',4:'4-person'}[teamMode]+' mode)');
+  const p1keys=['indieGoal1','indieGoal2','indieGoal3','indieGoal4'];
+  const p1labels={1:['Your take'],2:['Person A (Analyst+Skeptic)','Person B (Strategist+Scribe)'],3:['Person 1','Person 2','Person 3'],4:['Analyst','Strategist','Skeptic','Scribe']};
+  (p1labels[teamMode]||p1labels[2]).forEach((lbl,i)=>{
+    const val=data[p1keys[i]];
+    if(val)add(lbl+': '+val,9,false,[28,25,23],4);
+  });
+  y+=2;
+  sub('Original Survey Goal');add(data.hypOriginal||'Not provided.',9,false,[80,80,80],4);y+=2;
+  sub('Refined Hypothesis');add(data.hypRewritten||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Strategist defends');add(data.hypDefend||'Not completed.',9,false,[28,25,23],4);
+  sub('Skeptic challenges');add(data.hypChallenge||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Key Assumption');add(data.hypAssumption||'Not completed.',9,false,[28,25,23],4);y+=2;rule();
+
+  // Part 2
+  sHead('PART 2 — CROSS-TABULATION ANALYSIS');
+  sub('Q1: Frequency vs. Premium — Pattern & Hypothesis Support');add(data.xtQ1||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Q2: Sample Size Concern (Skeptic)');add(data.xtQ1b||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Q3: Year in School — Target Customer (Strategist)');add(data.xtQ2||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Q4: Frequency vs. Spend — Budget Reality Check');add(data.xtQ2b||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Q5: Major Type — Signal or Noise?');add(data.xtQ2c||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Independent Exploration Findings');
+  ['xtQ3a','xtQ3b','xtQ3c','xtQ3d'].forEach((k,i)=>{if(data[k])add(['A','B','C','D'][i]+': '+data[k],9,false,[28,25,23],4);});
+  sub('Key Finding Synthesis (one sentence)');add(data.xtSynthesis||'Not completed.',9,false,[28,25,23],4);
+  sub('Most Actionable Finding — Team Consensus');add(data.xtQ3||'Not completed.',9,false,[28,25,23],4);y+=2;rule();
+
+  // Part 3
+  sHead('PART 3 — FILTER LAB ANALYSIS');
+  sub('Frequency Filter Analysis');add(data.flQ1||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Analyst: Power User Segment IS valuable because…');add(data.flDebateFor||'Not completed.',9,false,[28,25,23],4);
+  sub('Skeptic: n=22 is NOT enough because…');add(data.flDebateAgainst||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Team: Minimum Viable Segment');add(data.flQ2||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Skeptic: Key Limitation of Filter Approach');add(data.flQ3||'Not completed.',9,false,[28,25,23],4);y+=2;rule();
+
+  // Part 4
+  sHead('PART 4 — YOUR SURVEY MAPPED');
+  sub('Refined Hypothesis');add(data.yourHyp||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Cross-Tab Variables & Expected Pattern');add(data.yourXtab||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Target Segment Filter Criteria');add(data.yourFilter||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Confirming Data — Individual Takes');
+  [['confirmStrat','Strategist/Optimistic'],['confirmSkep','Skeptic/Skeptical'],['confirmAnal','Analyst'],['confirmScribe','Scribe']].forEach(([k,lbl])=>{if(data[k])add(lbl+': '+data[k],9,false,[28,25,23],4);});
+  sub('Validation Threshold — Consensus');add(data.confirmData||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Skeptic: Finding That Would Force a Pivot…');add(data.contraSkep||'Not completed.',9,false,[28,25,23],4);
+  sub('Strategist: Finding I Would Push Back On…');add(data.contraStrat||'Not completed.',9,false,[28,25,23],4);
+  sub('Team Consensus on Contradicting Data Response');add(data.contraData||'Not completed.',9,false,[28,25,23],4);y+=2;
+  sub('Most Important Survey Question');add(data.keyQuestion||'Not completed.',9,false,[28,25,23],4);y+=2;rule();
+
+  // Report
+  if(y>220){doc.addPage();y=M;}
+  sHead('PART 5 — ANALYSIS REPORT',26,39,68);
+  sub('1. Executive Summary');add(data.rptExec||'Not completed.',9,false,[28,25,23],4);y+=3;
+  sub('2. Methodology');add(data.rptMethod||'Not completed.',9,false,[28,25,23],4);y+=3;
+  sub('3. Key Findings & Insights');
+  [data.rptF1,data.rptF2,data.rptF3].filter(Boolean).forEach((f,i)=>{
+    add('Finding '+(i+1)+': '+f,9,false,[28,25,23],4);y+=2;
+  });
+  if(!data.rptF1)add('Not completed.',9,false,[160,150,140],4);
+  y+=2;
+  sub('4. Recommendations');add(data.rptRec||'Not completed.',9,false,[28,25,23],4);
+  y+=2;rule();
+
+  // Part 6 — Real Findings
+  if(y>230){doc.addPage();y=M;}
+  sHead('PART 6 — REAL SURVEY FINDINGS');
+  const stanceLabels={supports:'Supports hypothesis',challenges:'Challenges hypothesis',complicates:'Complicates hypothesis','':`No stance selected`};
+  [1,2,3,4].forEach(n=>{
+    const text=data['finding'+n+'Text'];
+    const meaning=data['finding'+n+'Meaning'];
+    const stance=stances[n];
+    if(n===4&&!text)return;
+    if(y>255){doc.addPage();y=M;}
+    add('Finding '+n+(n===4?' (optional)':'')+(stance?` — ${stanceLabels[stance]}`:''),9,true,[14,116,144]);
+    add(text||'Not completed.',9,false,text?[28,25,23]:[160,150,140],4);
+    if(meaning)add('Meaning: '+meaning,9,false,[80,80,70],4);
+    y+=2;
+  });
+
+  const pg=doc.getNumberOfPages();
+  for(let p=1;p<=pg;p++){
+    doc.setPage(p);doc.setFontSize(7);doc.setTextColor(160,150,140);
+    doc.text('Business Validation Lab · '+(teamName||'Team'),M,290);
+    doc.text('Page '+p+' of '+pg,W-M,290,{align:'right'});
+  }
+  doc.save('SurveyAnalysisReport_'+(teamName||'Team').replace(/\s+/g,'_')+'.pdf');
+}
+
+// ── INIT ──
+if(document.getElementById('row-var'))buildCrossTab();
+updatePreview();
+rebuildIndieSections(teamMode);
+</script>
+</body>
+</html>
